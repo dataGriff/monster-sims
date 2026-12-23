@@ -1,3 +1,4 @@
+import { ACCIDENT_BOND, shiftBond } from './bonds.ts';
 /**
  * Neglect (MM-52): what happens when the household is left to itself.
  *
@@ -85,7 +86,10 @@ export function neglectAtDawn(ctx: Ctx, m: Monster): void {
     report(ctx, m, 'miserable', 'comfort', t('neglect.miserable', { name: m.name, energy }));
   }
   if (troubled(m, 'bladder')) {
-    for (const other of ctx.state.monsters) adjustNeed(ctx, other, 'comfort', ACCIDENT_COMFORT, 'house');
+    for (const other of ctx.state.monsters) {
+      adjustNeed(ctx, other, 'comfort', ACCIDENT_COMFORT, 'house');
+      if (other.id !== m.id) shiftBond(ctx, m, other, ACCIDENT_BOND);
+    }
     const hygiene = adjustNeed(ctx, m, 'hygiene', ACCIDENT_HYGIENE, 'decay');
     adjustNeed(ctx, m, 'bladder', 100, 'sleep');
     report(ctx, m, 'accident', 'bladder', t('neglect.accident', { name: m.name, comfort: ACCIDENT_COMFORT, hygiene }));

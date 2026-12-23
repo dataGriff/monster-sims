@@ -1,3 +1,4 @@
+import { CURSE_BOND, shiftBond } from './bonds.ts';
 import { targetTownie } from './targets.ts';
 import { addSuspicion, adjustNeed, emit, isFullMoon, type Ctx, type NeedSource } from './context.ts';
 import { breakFurniture, breakRoom } from './house.ts';
@@ -305,6 +306,8 @@ export function curse(ctx: Ctx, monster: Monster, artefact: string, how: 'moved'
     tr('quirks.curse.1', { name: monster.name, how, artefact, comfort, hygiene, anger }),
     { monsterId: monster.id, data: { artefact, how } },
   );
+  const keeper = ctx.state.monsters.find((m) => m.archetype === 'mummy' && m.id !== monster.id);
+  if (keeper) shiftBond(ctx, keeper, monster, CURSE_BOND);
 }
 
 export function artefacts(ctx: Ctx) {

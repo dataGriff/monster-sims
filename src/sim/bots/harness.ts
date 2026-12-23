@@ -21,6 +21,8 @@ export const TRACKED = [
   'curse',
   'story',
   'blackout',
+  'pairEvent',
+  'bondChanged',
 ] as const;
 
 export interface RunSpec {

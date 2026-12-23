@@ -313,6 +313,8 @@ export interface GameState {
   planHistory: NightPlan[];
   /** Story events that have already fired, and when the last one did. */
   stories: { fired: string[]; lastNight: number };
+  /** What each pair of residents thinks of each other, -100 to 100, keyed "a|b" (MM-56). */
+  bonds: Record<string, number>;
   log: Event[];
   status: GameStatus;
 }

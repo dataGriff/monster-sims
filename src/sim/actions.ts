@@ -1,3 +1,4 @@
+import { FRIEND_AT, FRIEND_GAME_FUN, bond } from './bonds.ts';
 import { addSuspicion, adjustNeed, emit, type Ctx } from './context.ts';
 import { BALANCE } from './balance.ts';
 import { targetTownie } from './targets.ts';
@@ -236,7 +237,8 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
           data: { fun, anger, players: players.length, bickered: true },
         };
       }
-      const fun = adjustNeed(ctx, monster, 'fun', GAME_NIGHT_FUN, 'gameNight');
+      const friendly = players.some((p) => p.id !== monster.id && bond(ctx.state, p.id, monster.id) >= FRIEND_AT);
+      const fun = adjustNeed(ctx, monster, 'fun', GAME_NIGHT_FUN + (friendly ? FRIEND_GAME_FUN : 0), 'gameNight');
       const social = adjustNeed(ctx, monster, 'social', GAME_NIGHT_SOCIAL, 'gameNight');
       const anger = adjustNeed(ctx, monster, 'anger', GAME_NIGHT_ANGER, 'gameNight');
       const first = players[0]?.id === monster.id;

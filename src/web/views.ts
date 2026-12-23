@@ -5,6 +5,7 @@
 import { BALANCE } from '../sim/balance.ts';
 import { CATALOGUE } from '../sim/build.ts';
 import type { Forecast } from '../sim/forecast.ts';
+import { pairs, standing, type Standing } from '../sim/bonds.ts';
 import { roomExposure } from '../sim/house.ts';
 import { TARGET_KIND } from '../sim/targets.ts';
 import { createArchetype, PLAYABLE } from '../sim/monsters.ts';
@@ -208,7 +209,35 @@ export function hudView(state: GameState): VNode {
         ),
       );
     }),
+    householdView(state),
     villageView(state),
+  );
+}
+
+/* ---------- household (MM-56) ---------- */
+
+const STANDING_WORDS: Record<Standing, string> = { friends: 'friends', rivals: 'rivals', neutral: 'getting along' };
+
+export function householdView(state: GameState): VNode | null {
+  const all = pairs(state);
+  if (all.length === 0) return null;
+  return h(
+    'section',
+    { class: 'household', 'aria-label': 'Under one roof' },
+    eyebrow('Under one roof'),
+    h(
+      'ul',
+      { class: 'bonds' },
+      all.map(({ a, b, value }) => {
+        const s = standing(value);
+        return h(
+          'li',
+          { class: `bond ${s}`, 'data-pair': `${a.id}|${b.id}` },
+          h('span', { class: 'pair' }, `${a.name.replace(/^The /, '')} & ${b.name.replace(/^The /, '')}`),
+          h('span', { class: 'standing' }, `${STANDING_WORDS[s]} (${value > 0 ? '+' : ''}${value})`),
+        );
+      }),
+    ),
   );
 }
 

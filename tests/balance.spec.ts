@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { measure, playOne, TRACKED } from '../src/sim/bots/harness.ts';
 import { STRATEGIES, type StrategyName } from '../src/sim/bots/strategies.ts';
-import { BANDS, CI_SEEDS } from '../src/sim/bots/targets.ts';
+import { BANDS, CI_SEEDS, bandValue } from '../src/sim/bots/targets.ts';
 
 describe('Feature: Balance harness', () => {
   it('Scenario: Every strategy plays a whole run', () => {
@@ -29,8 +29,9 @@ describe('Feature: Balance harness', () => {
     const failures: string[] = [];
     for (const b of BANDS) {
       const r = measure({ strategy: b.strategy, difficulty: b.difficulty, nights: b.nights, seeds: CI_SEEDS });
-      if ((b.min !== undefined && r.winRate < b.min) || (b.max !== undefined && r.winRate > b.max)) {
-        failures.push(`${b.strategy} ${b.difficulty} ${b.nights}n: ${Math.round(r.winRate * 100)}% outside ${b.min ?? 0}–${b.max ?? 1} (${b.why})`);
+      const v = bandValue(b, r);
+      if ((b.min !== undefined && v < b.min) || (b.max !== undefined && v > b.max)) {
+        failures.push(`${b.strategy} ${b.difficulty} ${b.nights}n: ${Math.round(v * 100)}% ${b.metric ?? 'win'} outside ${b.min ?? 0}–${b.max ?? 1} (${b.why})`);
       }
     }
     expect(failures).toEqual([]);

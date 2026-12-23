@@ -221,6 +221,18 @@ friend; a confidant gives willingly), repair mends that item first, and lying
 low in a room draws its curtains so its exposure is 0 for the night. In the
 browser each tile that can be aimed gets an "aimed at" picker.
 
+### Under one roof
+
+Every pair of residents has an opinion of each other (-100 to 100; friends at
+25, rivals at -25). Some start with history: the Wolf Man and Y Gwyllgi, the
+Bride and the Golem, and a mild grudge between the Wolf Man and the Golem.
+Game nights and shared evenings bring people together; working a shift while
+a housemate does nothing, fights, curses and accidents drive them apart.
+Friends get more fun from a game night together, rivals fight each other
+whatever the mood of the house, and a resident with a rival and no friend
+broods at dawn. Ten pair interactions (a late supper, a chewed chisel, a
+howling match, a serenade…) play out at night. The HUD lists every pair.
+
 ### Forecast and what the village knows
 
 While you plan, a forecast plays your drafted night fifty times on copies of

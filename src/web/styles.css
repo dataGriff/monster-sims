@@ -438,3 +438,11 @@ body.keyart .caption { display: none; }
 .townie .need-label { white-space: nowrap; }
 .townie .meta, .townie .fence { color: var(--text-muted); font-size: var(--text-2xs); margin: 0; }
 .townie.hunter strong, .townie.outspoken strong { color: var(--warn-text); }
+
+/* MM-56 household bonds */
+.household { margin-top: var(--space-12); }
+.bonds { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.bond { display: flex; justify-content: space-between; gap: var(--space-8); border-top: 1px solid var(--rule); padding-top: var(--space-2); }
+.bond .standing { color: var(--text-muted); font-size: var(--text-xs); }
+.bond.friends .standing { color: var(--calm); }
+.bond.rivals .standing { color: var(--alarm-text); }

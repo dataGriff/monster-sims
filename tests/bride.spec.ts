@@ -14,6 +14,7 @@ describe('Feature: The Bride', () => {
 
   it('Scenario: Lying low ends in a shriek', () => {
     const game = aNewGame({ seed: 42, suspicion: 30, household: H });
+    game.bonds = {}; // no grudge with the Golem tonight, so no fight (MM-56)
     duskAndNight(game, plan({ bride: 'lieLow' }));
     expect(need(game, 'bride', 'fun')).toBe(90);
     dawn(game);

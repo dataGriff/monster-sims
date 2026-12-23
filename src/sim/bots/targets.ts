@@ -5,6 +5,7 @@
  */
 import type { Difficulty } from '../types.ts';
 import type { StrategyName } from './strategies.ts';
+import type { Report } from './harness.ts';
 
 export interface Band {
   strategy: StrategyName;
@@ -13,6 +14,12 @@ export interface Band {
   min?: number;
   max?: number;
   why: string;
+  /** What is measured: the win rate (default) or the share of runs with a fight (MM-56). */
+  metric?: 'win' | 'fight';
+}
+
+export function bandValue(b: Band, r: Report): number {
+  return b.metric === 'fight' ? r.fired.fight : r.winRate;
 }
 
 export const BANDS: Band[] = [
@@ -30,6 +37,8 @@ export const BANDS: Band[] = [
   { strategy: 'greedy', difficulty: 'standard', nights: 14, min: 0.15, why: 'a fortnight is survivable with care (target 55%)' },
   { strategy: 'idle', difficulty: 'standard', nights: 28, max: 0.25, why: 'neglect still loses a long run' },
   { strategy: 'allLieLow', difficulty: 'standard', nights: 28, max: 0.25, why: 'hiding still loses a long run' },
+  // MM-56: the household has a life of its own.
+  { strategy: 'greedy', difficulty: 'standard', nights: 7, min: 0.15, max: 0.5, metric: 'fight', why: 'residents fall out in a meaningful share of runs (target 20–50%)' },
 ];
 
 /** Seeds per row in CI; `pnpm balance` uses more. */

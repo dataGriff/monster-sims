@@ -8,6 +8,7 @@ import { breakFurniture } from './house.ts';
 import { chance, pick } from './rng.ts';
 import type { GameState, Monster } from './types.ts';
 import { t } from './i18n.ts';
+import { FIGHT_BOND, dramaRng, rivalPair, shiftBond } from './bonds.ts';
 
 export const FIGHT_ANGER = 60;
 export const FIGHT_CHANCE = 0.5;
@@ -21,6 +22,8 @@ export const ROGUE_SUSPICION = 8;
 export const ROGUE_FUN = 20;
 export const ROGUE_ANGER_RELIEF = -15;
 export const MOVE_OUT_ANGER = 90;
+/** Rivals (MM-56) go for each other whatever the mood of the house. */
+export const RIVAL_FIGHT_CHANCE = 0.45;
 
 export function recomputeHouseholdAnger(state: GameState): number {
   const total = state.monsters.reduce((sum, m) => sum + m.needs.anger, 0);
@@ -51,13 +54,21 @@ export function maybeRogueNight(ctx: Ctx): void {
 /** Night: an angry house fights, and the village hears it. */
 export function maybeFight(ctx: Ctx): void {
   const { state } = ctx;
-  if (state.house.householdAnger < FIGHT_ANGER || state.monsters.length < 2) return;
-  if (!chance(state.rng, FIGHT_CHANCE)) return;
-  const a = pick(state.rng, state.monsters);
-  const b = pick(
-    state.rng,
-    state.monsters.filter((m) => m.id !== a.id),
-  );
+  if (state.monsters.length < 2) return;
+  const rivals = rivalPair(state);
+  let a: Monster;
+  let b: Monster;
+  if (rivals && chance(dramaRng(state, 2), RIVAL_FIGHT_CHANCE)) {
+    [a, b] = rivals;
+  } else {
+    if (state.house.householdAnger < FIGHT_ANGER) return;
+    if (!chance(state.rng, FIGHT_CHANCE)) return;
+    a = pick(state.rng, state.monsters);
+    b = pick(
+      state.rng,
+      state.monsters.filter((m) => m.id !== a.id),
+    );
+  }
   for (const m of [a, b]) {
     adjustNeed(ctx, m, 'comfort', FIGHT_COMFORT, 'house');
     adjustNeed(ctx, m, 'fun', FIGHT_FUN, 'house');
@@ -71,6 +82,7 @@ export function maybeFight(ctx: Ctx): void {
     wreck = t('anger.text.1', { victim: victim.name });
   }
   addSuspicion(ctx, FIGHT_SUSPICION);
+  shiftBond(ctx, a, b, FIGHT_BOND);
   emit(ctx, 'fight', t('anger.fight.1', { a: a.name, b: b.name, wreck, FIGHT_SUSPICION }), {
     data: { a: a.id, b: b.id, suspicion: FIGHT_SUSPICION },
   });

@@ -1,3 +1,4 @@
+import { bondsAfterNight, brooding, initialBonds } from './bonds.ts';
 import { resolveAction } from './actions.ts';
 import { maybeFight, maybeRogueNight, moveOuts, recomputeHouseholdAnger } from './anger.ts';
 import { applyBuild, decayRelief } from './build.ts';
@@ -51,6 +52,7 @@ export const THRALL_SUSPICION = -1;
 export type { GameOptions };
 
 export function createGame(options: GameOptions): GameState {
+  const monsters = createMonsters(options.household);
   return {
     options: { ...options },
     planHistory: [],
@@ -59,7 +61,8 @@ export function createGame(options: GameOptions): GameState {
     night: 0,
     nightsToSurvive: options.nightsToSurvive ?? 7,
     rng: createRng(options.seed),
-    monsters: createMonsters(options.household),
+    monsters,
+    bonds: initialBonds(monsters),
     house: createHouse(options.household ?? []),
     village: createVillage(
       options.suspicion ?? (options.difficulty ? tuning({ options } as GameState).startingSuspicion : undefined),
@@ -136,6 +139,7 @@ export function night(state: GameState): void {
     resolveAction(ctx, m, { monsterId: m.id, kind: m.assignedAction, slot: 'night', ...(m.assignedTarget ? { target: m.assignedTarget } : {}) });
   }
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onNight?.(ctx, m);
+  bondsAfterNight(ctx);
   maybeFight(ctx);
 }
 
@@ -294,6 +298,7 @@ export function dawn(state: GameState): void {
     updateAnger(ctx, m);
   }
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onDawn?.(ctx, m);
+  brooding(ctx);
   moveOuts(ctx);
   recomputeHouseholdAnger(state);
   if (state.status !== 'running') {

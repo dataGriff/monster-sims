@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { measure, TRACKED, type Report } from '../src/sim/bots/harness.ts';
 import { STRATEGIES, type StrategyName } from '../src/sim/bots/strategies.ts';
-import { BANDS } from '../src/sim/bots/targets.ts';
+import { BANDS, bandValue } from '../src/sim/bots/targets.ts';
 import type { Difficulty } from '../src/sim/types.ts';
 
 const i = process.argv.indexOf('--seeds');
@@ -25,9 +25,10 @@ for (const strategy of Object.keys(STRATEGIES) as StrategyName[]) {
 const find = (s: string, d: string, n: number) => rows.find((r) => r.strategy === s && r.difficulty === d && r.nights === n);
 const bandLines = BANDS.map((b) => {
   const r = find(b.strategy, b.difficulty, b.nights) ?? measure({ strategy: b.strategy, difficulty: b.difficulty, nights: b.nights, seeds });
-  const ok = (b.min === undefined || r.winRate >= b.min) && (b.max === undefined || r.winRate <= b.max);
+  const v = bandValue(b, r);
+  const ok = (b.min === undefined || v >= b.min) && (b.max === undefined || v <= b.max);
   const range = `${b.min === undefined ? '0' : pct(b.min)}–${b.max === undefined ? '100%' : pct(b.max)}`;
-  return { ok, line: `| ${ok ? 'pass' : '**FAIL**'} | ${b.strategy} | ${b.difficulty} | ${b.nights} | ${range} | ${pct(r.winRate)} | ${b.why} |` };
+  return { ok, line: `| ${ok ? 'pass' : '**FAIL**'} | ${b.strategy} | ${b.difficulty} | ${b.nights} | ${range}${b.metric === 'fight' ? ' fights' : ''} | ${pct(v)} | ${b.why} |` };
 });
 
 const md = [
