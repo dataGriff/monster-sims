@@ -26,7 +26,7 @@ describe('Feature: Story events', () => {
     const game = storyGame(2);
     fullNight(game, IDLE);
     expectLogSays(game, 'A lost traveller at the door');
-    expect(suspicionAtEndOfNight(game)).toBe(36);
+    expect(suspicionAtEndOfNight(game)).toBe(37);
 
     const other = storyGame(2);
     const before = other.monsters.map((m) => m.needs.social);
@@ -65,7 +65,7 @@ describe('Feature: Story events', () => {
     const game = storyGame(2);
     fullNight(game, { night: {}, choices: { lostTraveller: 'feedOnThem' } });
     expect(need(game, 'count', 'hunger')).toBe(100 - 15);
-    expect(suspicionAtEndOfNight(game)).toBe(44);
+    expect(suspicionAtEndOfNight(game)).toBe(45);
   });
 
   it("Scenario: Full moon on the Count's shift", () => {
@@ -73,7 +73,7 @@ describe('Feature: Story events', () => {
     fullNight(game, plan({ count: 'coverJob', wolfman: 'sleep' }));
     expect(eventsOfKind(game, 'action', 'count')[0]?.data?.['action']).toBe('lieLow');
     expectLogSays(game, 'sat up with the Wolf Man');
-    expect(suspicionAtEndOfNight(game)).toBe(38);
+    expect(suspicionAtEndOfNight(game)).toBe(43);
   });
 
   it('Scenario: The Invisible Man handles the census', () => {

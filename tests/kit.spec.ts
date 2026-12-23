@@ -9,6 +9,9 @@ import { accessibleName, findAll, fragment, h, hasClass, interactive, mount, ren
 import { ICONS, icon, type IconName } from '../src/web/kit/icons.ts';
 import { ACTION_KINDS, NEED_KEYS } from '../src/sim/types.ts';
 import { bestiaryView, diaryView, headerView, hudView, planView, type Draft, type Settings } from '../src/web/views.ts';
+import { BALANCE } from '../src/sim/balance.ts';
+import { ignoredNeeds } from '../src/sim/quirks.ts';
+import type { NeedKey } from '../src/sim/types.ts';
 
 function game() {
   const g = createGame({ seed: 42 });
@@ -81,7 +84,7 @@ describe('Feature: Component kit', () => {
       const bars = findAll(card, (n) => n.props['role'] === 'meter');
       expect(bars.map((b) => b.props['aria-valuenow'])).toEqual(Object.values(m.needs));
       const critical = findAll(card, (n) => hasClass(n, 'critical')).map((n) => textOf(n.children[0]!));
-      const expected = Object.entries(m.needs).filter(([k, v]) => (k === 'anger' ? v >= 60 : v < 20)).map(([k]) => k);
+      const expected = Object.entries(m.needs).filter(([k, v]) => (k === 'anger' ? v >= 60 : !ignoredNeeds(m).has(k as NeedKey) && v < BALANCE.trouble)).map(([k]) => k);
       expect(critical.toSorted()).toEqual(expected.toSorted());
     }
   });

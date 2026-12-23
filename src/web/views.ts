@@ -2,6 +2,7 @@
  * Pure views (MM-46): state in, VNode tree out. The client mounts them;
  * tests render them in Node and check names, values and states.
  */
+import { BALANCE } from '../sim/balance.ts';
 import { CATALOGUE } from '../sim/build.ts';
 import { createArchetype, PLAYABLE } from '../sim/monsters.ts';
 import { getQuirk } from '../sim/quirks.ts';
@@ -117,7 +118,7 @@ const MOOD_WORDS: Record<Hud['mood'], string> = { calm: 'The village sleeps', go
 
 function needTone(key: string, v: number): Tone {
   if (key === 'anger') return v >= 60 ? 'alarm' : v >= 30 ? 'warn' : 'calm';
-  return v < 20 ? 'alarm' : v < 40 ? 'warn' : 'calm';
+  return v < BALANCE.trouble ? 'alarm' : v < BALANCE.trouble + 15 ? 'warn' : 'calm';
 }
 
 export function hudView(state: GameState): VNode {

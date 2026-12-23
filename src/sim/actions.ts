@@ -1,4 +1,5 @@
 import { addSuspicion, adjustNeed, emit, type Ctx } from './context.ts';
+import { BALANCE } from './balance.ts';
 import { JOB_PAY } from './build.ts';
 import { brokenFurniture, lightRoom } from './house.ts';
 import { artefacts, curse, getQuirk, onStageReached, type ActionOutcome } from './quirks.ts';
@@ -36,9 +37,15 @@ export const REPAIR_COMFORT = 10;
 export const REPAIR_FUN = 10;
 export const LIE_LOW_SUSPICION = -3;
 export const LIE_LOW_COMFORT = 10;
-export const LIE_LOW_HUNGER = 5;
 export const LIE_LOW_BLADDER = 30;
 export const LIE_LOW_FUN = 10;
+/** A snack from the larder. */
+export const LIE_LOW_HUNGER = 5;
+/** A night in means a wash (MM-52), the one reliable way to keep clean. */
+export const LIE_LOW_HYGIENE = 15;
+/** Suspicion relief and fun by consecutive night lying low: it wears off, then wears on them. */
+export const LIE_LOW_RELIEF_BY_STREAK = [-3, -1, 0] as const;
+export const LIE_LOW_FUN_BY_STREAK = [10, 0, -10] as const;
 /** Group action: only works when the house is calm. */
 export const GAME_NIGHT_MAX_ANGER = 25;
 export const GAME_NIGHT_FUN = 25;
@@ -85,7 +92,8 @@ export function actionRoom(monster: Monster, kind: ActionKind): RoomId | null {
 export function coverJobFailChance(ctx: Ctx, monster: Monster, slot: 'night' | 'day' = 'night'): number {
   const village = ctx.state.village;
   let p = monster.coverJob.failChance;
-  if (moodRank(moodFor(village.suspicion)) >= moodRank('gossip')) p += GOSSIP_FAIL_PENALTY;
+  if (moodRank(moodFor(village.suspicion)) >= moodRank('gossip')) p += BALANCE.gossipFailPenalty;
+  if (moodRank(moodFor(village.suspicion)) >= moodRank('snooping')) p += BALANCE.hunterFailPenalty;
   if (monster.coverJob.heat >= HEAT_QUESTIONS) p += HEAT_QUESTIONS_PENALTY;
   if (slot === 'day' && monster.assignedAction === 'coverJob') p += CLASH_PENALTY;
   p -= ALLY_FAIL_BONUS * village.allies.length;
@@ -100,8 +108,9 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
   const name = monster.name;
   switch (action.kind) {
     case 'feed': {
+      const before = monster.needs.hunger;
       const hunger = adjustNeed(ctx, monster, 'hunger', FEED_HUNGER, 'feed');
-      return { text: t('actions.feed.1', { name, hunger }), data: { hunger } };
+      return { text: t('actions.feed.1', { name, hunger }), data: { hunger, hungerBefore: before } };
     }
     case 'sleep': {
       const bed = ctx.state.house.furniture.find((f) => f.id === monster.bed);
@@ -118,10 +127,10 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
     case 'socialise': {
       const social = adjustNeed(ctx, monster, 'social', SOCIAL_GAIN, 'socialise');
       const fun = adjustNeed(ctx, monster, 'fun', SOCIAL_FUN, 'socialise');
-      addSuspicion(ctx, SOCIAL_SUSPICION);
+      addSuspicion(ctx, BALANCE.socialSuspicion);
       const outcome: ActionOutcome = {
         text: social > 0 ? t('actions.socialise.1', { name, social }) : t('actions.socialise.2', { name }),
-        data: { social, fun, suspicion: SOCIAL_SUSPICION },
+        data: { social, fun, suspicion: BALANCE.socialSuspicion },
       };
       if (social > 0 && !monster.quirks.includes('charm')) {
         const abroad = townieAbroad(ctx.state.village, 'night');
@@ -150,21 +159,22 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       if (failed) {
         job.streak = 0;
         job.heat = Math.min(HEAT_SACKED, job.heat + HEAT_ON_FAIL);
-        addSuspicion(ctx, COVER_JOB_FAIL_SUSPICION);
-        let text = t('actions.coverJob.3', { name, v: jobTitle(monster), COVER_JOB_FAIL_SUSPICION, clashNote });
+        addSuspicion(ctx, BALANCE.coverFailSuspicion);
+        let text = t('actions.coverJob.3', { name, v: jobTitle(monster), COVER_JOB_FAIL_SUSPICION: BALANCE.coverFailSuspicion, clashNote });
         if (job.heat >= HEAT_SACKED) {
           job.employed = false;
           text += t('actions.coverJob.4', { name });
         } else if (job.heat >= HEAT_QUESTIONS) {
           text += t('actions.coverJob.5');
         }
-        return { text, data: { success: false, suspicion: COVER_JOB_FAIL_SUSPICION, heat: job.heat, sacked: !job.employed } };
+        return { text, data: { success: false, suspicion: BALANCE.coverFailSuspicion, heat: job.heat, sacked: !job.employed } };
       }
-      addSuspicion(ctx, -job.relief);
+      const relief = Math.max(0, job.relief + BALANCE.coverReliefDelta);
+      addSuspicion(ctx, -relief);
       ctx.state.house.coin += JOB_PAY;
       job.heat = Math.max(0, job.heat + HEAT_ON_SUCCESS);
       job.streak += 1;
-      let text = t('actions.text.3', { name, v: jobTitle(monster), relief: job.relief, JOB_PAY, clashNote });
+      let text = t('actions.text.3', { name, v: jobTitle(monster), relief, JOB_PAY, clashNote });
       let promoted = false;
       if (job.streak >= PROMOTION_STREAK && job.level < MAX_LEVEL) {
         job.level += 1;
@@ -173,7 +183,7 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
         promoted = true;
         text += t('actions.text.4', { name, v: jobTitle(monster), relief: job.relief });
       }
-      return { text, data: { success: true, suspicion: -job.relief, coin: JOB_PAY, promoted, level: job.level } };
+      return { text, data: { success: true, suspicion: -relief, coin: JOB_PAY, promoted, level: job.level } };
     }
     case 'repair': {
       const house = ctx.state.house;
@@ -222,17 +232,40 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       return { text, data: { fun, social, anger, players: players.length } };
     }
     case 'lieLow': {
-      addSuspicion(ctx, LIE_LOW_SUSPICION);
+      const streak = Number(monster.memo['lowStreak'] ?? 0) + 1;
+      monster.memo['lowStreak'] = streak;
+      const i = Math.min(streak, LIE_LOW_RELIEF_BY_STREAK.length) - 1;
+      const relief = LIE_LOW_RELIEF_BY_STREAK[i]!;
+      if (relief !== 0) addSuspicion(ctx, relief);
       adjustNeed(ctx, monster, 'comfort', LIE_LOW_COMFORT, 'lieLow');
       const hunger = adjustNeed(ctx, monster, 'hunger', LIE_LOW_HUNGER, 'lieLow');
       adjustNeed(ctx, monster, 'bladder', LIE_LOW_BLADDER, 'lieLow');
-      adjustNeed(ctx, monster, 'fun', LIE_LOW_FUN, 'lieLow');
-      return {
-        text: t('actions.lieLow.1', { name, LIE_LOW_SUSPICION }),
-        data: { suspicion: LIE_LOW_SUSPICION, hunger },
-      };
+      adjustNeed(ctx, monster, 'hygiene', LIE_LOW_HYGIENE, 'lieLow');
+      const fun = adjustNeed(ctx, monster, 'fun', LIE_LOW_FUN_BY_STREAK[i]!, 'lieLow');
+      const text =
+        streak === 1
+          ? t('actions.lieLow.1', { name, LIE_LOW_SUSPICION: relief })
+          : streak === 2
+            ? t('actions.lieLow.2', { name, relief })
+            : t('actions.lieLow.3', { name, fun });
+      return { text, data: { suspicion: relief, hunger, streak, fun } };
     }
   }
+}
+
+/**
+ * Feeding outdoors when not hungry (MM-52): someone in the village is missed
+ * for nothing. A willing donor or a larder in the house costs nobody.
+ */
+function overfed(ctx: Ctx, monster: Monster, action: Action, outcome: ActionOutcome): void {
+  if (action.kind !== 'feed' || BALANCE.overfeedSuspicion <= 0) return;
+  if (actionRoom(monster, 'feed') !== null || outcome.data['donor'] !== undefined) return;
+  if (Number(outcome.data['hungerBefore'] ?? 0) < BALANCE.overfeedAt) return;
+  addSuspicion(ctx, BALANCE.overfeedSuspicion);
+  emit(ctx, 'overfed', t('actions.feed.2', { name: monster.name, s: BALANCE.overfeedSuspicion }), {
+    monsterId: monster.id,
+    data: { suspicion: BALANCE.overfeedSuspicion },
+  });
 }
 
 /**
@@ -255,6 +288,7 @@ export function resolveAction(ctx: Ctx, monster: Monster, requested: Action): vo
   }
   const outcome = perform(ctx, monster, action);
   for (const id of monster.quirks) getQuirk(id).afterAction?.(ctx, monster, action, outcome);
+  overfed(ctx, monster, action, outcome);
 
   emit(ctx, 'action', outcome.text, {
     monsterId: monster.id,

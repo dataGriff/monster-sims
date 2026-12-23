@@ -9,26 +9,26 @@ const IDLE = plan({});
 
 describe('Feature: Difficulty and run length', () => {
   it('Scenario: The presets', () => {
-    expect([DIFFICULTIES.gentle, DIFFICULTIES.standard, DIFFICULTIES.harsh].map((d) => d.startingSuspicion)).toEqual([25, 30, 35]);
-    expect([DIFFICULTIES.gentle, DIFFICULTIES.standard, DIFFICULTIES.harsh].map((d) => d.quietDrift)).toEqual([5, 3, 2]);
+    expect([DIFFICULTIES.gentle, DIFFICULTIES.standard, DIFFICULTIES.harsh].map((d) => d.startingSuspicion)).toEqual([35, 40, 45]);
+    expect([DIFFICULTIES.gentle, DIFFICULTIES.standard, DIFFICULTIES.harsh].map((d) => d.curiosity)).toEqual([1, 2, 3]);
     expect(Object.values(RUN_LENGTHS)).toEqual([7, 14, 28]);
     for (const n of Object.values(RUN_LENGTHS)) expect(isFullMoon(n)).toBe(true);
-    expect(createGame({ seed: 1, difficulty: 'harsh' }).village.suspicion).toBe(35);
+    expect(createGame({ seed: 1, difficulty: 'harsh' }).village.suspicion).toBe(45);
   });
 
-  it('Scenario: A gentle village forgets faster', () => {
-    const gentle = createGame({ seed: 42, difficulty: 'gentle', suspicion: 50 });
+  it('Scenario: A gentle village is slower to grow curious', () => {
+    const gentle = createGame({ seed: 42, difficulty: 'gentle', suspicion: 20 });
     fullNight(gentle, IDLE);
-    expect(suspicionAtEndOfNight(gentle)).toBe(45);
-    const harsh = createGame({ seed: 42, difficulty: 'harsh', suspicion: 50 });
+    expect(suspicionAtEndOfNight(gentle)).toBe(21);
+    const harsh = createGame({ seed: 42, difficulty: 'harsh', suspicion: 20 });
     fullNight(harsh, IDLE);
-    expect(suspicionAtEndOfNight(harsh)).toBe(48);
+    expect(suspicionAtEndOfNight(harsh)).toBe(23);
   });
 
   it('Scenario: A harsh village talks louder', () => {
     const game = createGame({ seed: 42, difficulty: 'harsh', suspicion: 30 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(37);
+    expect(suspicionAtEndOfNight(game)).toBe(39);
   });
 
   it('Scenario: Sandbox mode never ends the run', () => {

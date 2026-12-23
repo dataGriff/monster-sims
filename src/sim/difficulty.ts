@@ -2,8 +2,8 @@ import type { Difficulty, GameState } from './types.ts';
 
 export interface Tuning {
   startingSuspicion: number;
-  /** How far a quiet night pulls Suspicion toward the baseline. */
-  quietDrift: number;
+  /** How far a quiet night lets Suspicion creep back up towards the baseline; it never falls by itself. */
+  curiosity: number;
   /** What a noisy night adds on top. */
   rumour: number;
   /** Chance per day that a gathered mob marches. */
@@ -11,9 +11,9 @@ export interface Tuning {
 }
 
 export const DIFFICULTIES: Record<Difficulty, Tuning> = {
-  gentle: { startingSuspicion: 25, quietDrift: 5, rumour: 3, mobChance: 0.35 },
-  standard: { startingSuspicion: 30, quietDrift: 3, rumour: 4, mobChance: 0.5 },
-  harsh: { startingSuspicion: 35, quietDrift: 2, rumour: 5, mobChance: 0.65 },
+  gentle: { startingSuspicion: 35, curiosity: 1, rumour: 4, mobChance: 0.35 },
+  standard: { startingSuspicion: 40, curiosity: 2, rumour: 5, mobChance: 0.5 },
+  harsh: { startingSuspicion: 45, curiosity: 3, rumour: 6, mobChance: 0.65 },
 };
 
 /** Run-length presets. All three end on a full moon. */

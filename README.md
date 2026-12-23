@@ -35,7 +35,7 @@ pnpm play --seed 42 --verbose                      # one plain-English line per 
 pnpm play --seed 42 --json                         # the raw Event[] log
 pnpm play --household count,mummy,invisible        # choose who lives here
 pnpm play --setting valley                         # the Welsh folklore village and household
-pnpm play --run long --difficulty harsh            # 28 nights, a village that forgets slowly
+pnpm play --run long --difficulty harsh            # 28 nights, a village that talks louder
 pnpm play --sandbox                                # the mob never ends the run
 pnpm play --until 3 --save s.json; pnpm play --load s.json
 pnpm play --lang cy                                # Welsh, falling back to English line by line
@@ -76,6 +76,7 @@ regression tests) in [docs/design-system.md](docs/design-system.md).
 pnpm tokens    # regenerate src/web/design/tokens.css from tokens.ts
 pnpm shots     # rebuild and recapture the reference images in docs/art/
 pnpm test -u   # accept a deliberate visual change (review the snapshot diff)
+pnpm balance   # play six scripted strategies over 300 seeds each; writes docs/balance.md
 ```
 
 ![The night stage](docs/art/stage-night.jpg)
@@ -179,15 +180,37 @@ nightly, turning adds a resident and a +20 spike.
 | 90 | The mob gathers. By day it may march on the most exposed room. A drawbridge keeps it out, a fog machine loses it half the time, decoy coffins send it home once with −10, the organ halves its nerve, a passage spares the residents. |
 | 100 | The mob is at the door: it takes the resident whose lit room it watched (Suspicion → 75), or burns the decoys (→ 80), or the manor falls. |
 
-After a **noisy** night (anything raised Suspicion) dawn adds rumour (+4 at
-standard difficulty); after a **quiet** one Suspicion drifts 3 toward a
-baseline of 30. `gentle`/`standard`/`harsh` tune the drift, the rumour, the
-starting value and the mob's nerve.
+After a **noisy** night (anything raised Suspicion) dawn adds rumour (+5 at
+standard difficulty). A **quiet** night buys no calm: above the baseline of 30
+Suspicion stays put, below it the village grows curious (+2). Calm has to be
+earned with good shifts, lying low and allies. `gentle`/`standard`/`harsh` tune
+the curiosity, the rumour, the starting value (35/40/45) and the mob's nerve.
+
+### Neglect
+
+Below 35 a need stops being a number and becomes an incident:
+
+| Need | Trouble |
+| --- | --- |
+| Hunger | Goes out to feed whatever the plan says (+6 Suspicion). |
+| Fun | Goes out on the town instead (+8). |
+| Energy | Half the time falls asleep halfway through the action. |
+| Hygiene | Noticed in the lane (+4 each dawn). |
+| Social | Takes it out on the household (anger +5). |
+| Comfort | Cannot rest properly (energy −10). |
+| Bladder | An accident the whole house knows about. |
+
+A household nobody sees at work or the inn is talked about: the first unseen
+night is forgiven, then +3, +6, +9…. Lying low wears off (−3, then −1, then
+nothing and −10 fun), and feeding when not hungry gets someone missed for
+nothing (+6) unless a confidant volunteers. The numbers live in
+`src/sim/balance.ts`; `pnpm balance` measures how six scripted strategies fare
+and writes [docs/balance.md](docs/balance.md).
 
 ### Cover jobs
 
 Each resident has one. Success: Suspicion −8 (more after promotions), +6 coin;
-three in a row promote. Failure: +5 Suspicion and +15 workplace heat; at 50
+three in a row promote. Failure: +6 Suspicion and +15 workplace heat; at 50
 the employer asks questions, at 100 the resident is sacked. A day shift after
 a night shift is a clash.
 

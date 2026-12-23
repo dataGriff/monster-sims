@@ -35,7 +35,7 @@ describe('Feature: The Lake Creature', () => {
     fullNight(game, plan({ lakeling: 'sleep' }));
     expectLogSays(game, 'water ran out under the front door');
     expect(need(game, 'count', 'comfort')).toBe(70);
-    expect(suspicionAtEndOfNight(game)).toBe(37);
+    expect(suspicionAtEndOfNight(game)).toBe(38);
   });
 
   it('Scenario: Without a tub he sleeps damp on the flagstones', () => {

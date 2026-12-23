@@ -32,30 +32,30 @@ describe('Feature: Village Suspicion', () => {
     expect(moodFor(100)).toBe('mobAtDoor');
   });
 
-  it('Scenario: A quiet night decays Suspicion toward the baseline of 30', () => {
+  it('Scenario: A quiet night buys no calm', () => {
     const game = aNewGame({ seed: 42, suspicion: 50 });
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(47);
-    expectLogSays(game, 'A quiet night');
+    expect(suspicionAtEndOfNight(game)).toBe(50);
+    expect(logSays(game, 'forgets')).toBe(false);
   });
 
   it('Scenario: Below the baseline a quiet night creeps back up', () => {
     const game = aNewGame({ seed: 42, suspicion: 20 });
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(23);
+    expect(suspicionAtEndOfNight(game)).toBe(22);
   });
 
   it('Scenario: A noisy night adds rumour on top of the noise', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(36);
+    expect(suspicionAtEndOfNight(game)).toBe(38);
     expectLogSays(game, 'something to talk about');
   });
 
   it('Scenario: Crossing 40 starts the gossip', () => {
     const game = aNewGame({ seed: 42, suspicion: 38 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(44);
+    expect(suspicionAtEndOfNight(game)).toBe(46);
     expectLogSays(game, 'Gossip about the manor spreads');
   });
 
@@ -84,20 +84,20 @@ describe('Feature: Village Suspicion', () => {
     const p = coverJobFailChance({ state: game0, phase: 'night' }, findMonster(game0, 'golem'));
     const game = aNewGame({ seed: seedWhere(rollBelow(p)), suspicion: 30 });
     fullNight(game, plan({ golem: 'coverJob' }));
-    expect(suspicionAtEndOfNight(game)).toBe(39);
+    expect(suspicionAtEndOfNight(game)).toBe(41);
   });
 
   it('Scenario: Van Helsing snoops at 70 unless someone lies low', () => {
     const game = aNewGame({ seed: 42, suspicion: 70 });
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(77);
+    expect(suspicionAtEndOfNight(game)).toBe(78);
     expectLogSays(game, 'Van Helsing snooped');
   });
 
   it('Scenario: Lying low keeps Van Helsing away', () => {
     const game = aNewGame({ seed: 42, suspicion: 70 });
     fullNight(game, plan({ count: 'lieLow' }));
-    expect(suspicionAtEndOfNight(game)).toBe(64);
+    expect(suspicionAtEndOfNight(game)).toBe(67);
     expect(logSays(game, 'Van Helsing snooped')).toBe(false);
   });
 
@@ -124,7 +124,7 @@ describe('Feature: Village Suspicion', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
     setEveryonesNeed(game, 'anger', 80);
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(39);
+    expect(suspicionAtEndOfNight(game)).toBe(40);
     expectLogSays(game, 'Shouting from the manor');
   });
 

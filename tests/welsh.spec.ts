@@ -33,7 +33,7 @@ describe('Feature: The Welsh folklore set', () => {
     dawn(game);
     day(game);
     expectLogSays(game, 'crossed themselves', 'gwyllgi');
-    expect(suspicionAtEndOfNight(game)).toBe(40);
+    expect(suspicionAtEndOfNight(game)).toBe(42);
   });
 
   it('Scenario: Y Gwyllgi feeds on the mountain', () => {
@@ -53,7 +53,7 @@ describe('Feature: The Welsh folklore set', () => {
     expect(need(game, 'cwnannwn', 'hunger')).toBe(100);
     dawn(game);
     day(game);
-    expect(suspicionAtEndOfNight(game)).toBe(46);
+    expect(suspicionAtEndOfNight(game)).toBe(47);
   });
 
   it('Scenario: Hygiene and bladder mean nothing to the hounds', () => {
@@ -70,7 +70,7 @@ describe('Feature: The Welsh folklore set', () => {
     expectLogSays(game, "wailed at the minister's window", 'gwrach');
     expect(townie(game, 'minister').awareness).toBe(70);
     expect(need(game, 'gwrach', 'fun')).toBe(80);
-    expect(suspicionAtEndOfNight(game)).toBe(39);
+    expect(suspicionAtEndOfNight(game)).toBe(40);
   });
 
   it('Scenario: Mist at the crossroads', () => {

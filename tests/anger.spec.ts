@@ -57,7 +57,7 @@ describe('Feature: Household Anger', () => {
     fullNight(game, IDLE);
     expectLogSays(game, 'shouting match');
     expect(brokenFurnitureNames(game)).toHaveLength(1);
-    expect(suspicionAtEndOfNight(game)).toBe(37);
+    expect(suspicionAtEndOfNight(game)).toBe(38);
   });
 
   it('Scenario: A furious household sends someone off-plan', () => {
@@ -68,7 +68,7 @@ describe('Feature: Household Anger', () => {
     fullNight(game, plan(everyone('lieLow')));
     expectLogSays(game, 'ignored the plan');
     expect(eventsOfKind(game, 'idle')).toHaveLength(1);
-    expect(suspicionAtEndOfNight(game)).toBe(36);
+    expect(suspicionAtEndOfNight(game)).toBe(37);
   });
 
   it('Scenario: Someone at the end of their tether moves out', () => {

@@ -217,10 +217,10 @@ exports[`Feature: Visual regression > Scenario: Resident figures look as approve
 exports[`Feature: Visual regression > Scenario: The stage looks as approved 1`] = `
 {
   "day": "aecea97421f23e7c (8384 calls)",
-  "dusk": "e36649924ff426c2 (8776 calls)",
-  "night": "41deb3b9bbc18d1e (8799 calls)",
-  "siege": "08843570fb416d76 (9973 calls)",
+  "dusk": "d5bec53b3010cdf5 (8755 calls)",
+  "night": "c5bea403f4bde03a (8754 calls)",
+  "siege": "32769433f2dc26f9 (9949 calls)",
   "title card": "f8ec49b475fd0b37 (134 calls)",
-  "valley": "4ffbd3e17d1d9cec (8893 calls)",
+  "valley": "75416412615d8eef (8900 calls)",
 }
 `;

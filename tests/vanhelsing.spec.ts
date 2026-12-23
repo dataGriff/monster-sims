@@ -26,7 +26,7 @@ describe('Feature: Van Helsing', () => {
     const game = aNewGame({ seed: 42, suspicion: 70 });
     fullNight(game, IDLE);
     expectLogSays(game, 'snooped around the parlour');
-    expect(suspicionAtEndOfNight(game)).toBe(77);
+    expect(suspicionAtEndOfNight(game)).toBe(78);
     fullNight(game, plan({ count: 'lieLow' }));
     expectLogSays(game, 'found the curtains drawn');
   });
@@ -36,7 +36,7 @@ describe('Feature: Van Helsing', () => {
     for (const r of game.house.rooms) if (r.id !== 'crypt') r.windows = 0;
     fullNight(game, IDLE);
     expectLogSays(game, 'nothing but a draught');
-    expect(suspicionAtEndOfNight(game)).toBe(67);
+    expect(suspicionAtEndOfNight(game)).toBe(70);
   });
 
   it('Scenario: He can be distracted by a good talker', () => {
@@ -45,7 +45,7 @@ describe('Feature: Van Helsing', () => {
     const game = withHunter(aNewGame({ seed, suspicion: 70 }));
     fullNight(game, plan({ wolfman: 'socialise' }));
     expectLogSays(game, 'snooped nowhere');
-    expect(suspicionAtEndOfNight(game)).toBe(76);
+    expect(suspicionAtEndOfNight(game)).toBe(78);
   });
 
   it('Scenario: A befriended hunter stops snooping', () => {
@@ -53,7 +53,7 @@ describe('Feature: Van Helsing', () => {
     befriend(game, HUNTER_ID, 'confidant');
     fullNight(game, IDLE);
     expect(logSays(game, 'snooped')).toBe(false);
-    expect(suspicionAtEndOfNight(game)).toBe(67);
+    expect(suspicionAtEndOfNight(game)).toBe(70);
   });
 
   it('Scenario: He leaves when Suspicion drops below 50', () => {

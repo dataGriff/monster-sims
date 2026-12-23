@@ -9,6 +9,9 @@ import { roomExposure } from '../sim/house.ts';
 import { NEED_KEYS, type ActionKind, type Event, type GameState, type Monster, type NeedKey, type RoomId } from '../sim/types.ts';
 import { moodFor, THRESHOLDS } from '../sim/village.ts';
 import { isHuntNight } from '../sim/archetypes/welsh.ts';
+import { BALANCE } from '../sim/balance.ts';
+import { ignoredNeeds } from '../sim/quirks.ts';
+import { LIE_LOW_RELIEF_BY_STREAK } from '../sim/actions.ts';
 
 /**
  * One accent per archetype, the only colour a resident brings into the
@@ -157,12 +160,15 @@ export function hudModel(state: GameState): Hud {
       name: m.name,
       accent: accentFor(m),
       job: m.coverJob.employed ? jobTitle(m) : 'unemployed',
-      needs: NEED_KEYS.map((key) => ({
-        key,
-        value: m.needs[key],
-        critical: key === 'anger' ? m.needs[key] >= 60 : m.needs[key] < 20,
-        ignored: false,
-      })),
+      needs: NEED_KEYS.map((key) => {
+        const ignored = key !== 'anger' && ignoredNeeds(m).has(key);
+        return {
+          key,
+          value: m.needs[key],
+          critical: key === 'anger' ? m.needs[key] >= 60 : !ignored && m.needs[key] < BALANCE.trouble,
+          ignored,
+        };
+      }),
       assigned: m.assignedAction,
       assignedDay: m.assignedDayAction,
       daylightActive: m.daylightActive,
@@ -178,6 +184,19 @@ export function riskHints(state: GameState, monster: Monster, kind: ActionKind |
   const hints: string[] = [];
   const tonight = state.night + 1;
   if (kind === null) return hints;
+  const ignored = ignoredNeeds(monster);
+  const low = (key: NeedKey) => !ignored.has(key) && monster.needs[key] < BALANCE.trouble;
+  if (low('hunger') && kind !== 'feed') hints.push('Starving: will go out to feed whatever you plan (+Suspicion).');
+  else if (low('fun') && kind !== 'gameNight' && kind !== 'socialise') hints.push('Bored stiff: will go out on the town instead (+Suspicion).');
+  if (low('energy') && kind !== 'sleep') hints.push('Exhausted: may fall asleep halfway through.');
+  if (kind === 'feed' && !actionRoom(monster, 'feed') && monster.needs.hunger >= BALANCE.overfeedAt && state.village.allies.length === 0) {
+    hints.push('Not hungry: feeding now gets someone missed for nothing.');
+  }
+  if (kind === 'lieLow') {
+    const streak = Number(monster.memo['lowStreak'] ?? 0);
+    const relief = LIE_LOW_RELIEF_BY_STREAK[Math.min(streak, LIE_LOW_RELIEF_BY_STREAK.length - 1)]!;
+    if (streak >= 1) hints.push(relief === 0 ? 'Cooped up: lying low again calms nobody and costs fun.' : `Lay low last night: only ${relief} Suspicion this time.`);
+  }
   if (monster.archetype === 'wolfman' && isFullMoon(tonight)) {
     hints.push(kind === 'coverJob' ? 'Full moon tonight: a shift would end in disaster.' : 'Full moon tonight: whatever he plans, he blacks out.');
   }

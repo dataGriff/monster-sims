@@ -60,7 +60,7 @@ describe('Feature: Mob behaviour', () => {
     fullNight(game, IDLE);
     expectLogSays(game, 'burned them in the yard');
     expect(game.house.defences.decoyCoffins).toBe(false);
-    expect(game.village.suspicion).toBe(87);
+    expect(game.village.suspicion).toBe(88);
   });
 
   it('Scenario: The organ halves the chance the mob works up the nerve', () => {

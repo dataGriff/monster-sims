@@ -9,8 +9,10 @@ import { SATISFACTION_KEYS, clamp } from './needs.ts';
 import { DEFAULT_PLAN, planForNight } from './plan.ts';
 import { getQuirk, ignoredNeeds } from './quirks.ts';
 import { SANDBOX_RESET, tuning } from './difficulty.ts';
+import { BALANCE } from './balance.ts';
 import { createRng } from './rng.ts';
 import { maybeStory } from './stories.ts';
+import { exhaustedBotch, neglectAtDawn, neglectAtDusk, unseenAtDawn } from './neglect.ts';
 import {
   AWARENESS_FORGET,
   GOSSIP_SPREAD,
@@ -63,6 +65,7 @@ export function createGame(options: GameOptions): GameState {
     ),
     pendingSuspicion: 0,
     noise: 0,
+    unseenNights: 0,
     departed: [],
     log: [],
     status: 'running',
@@ -110,6 +113,7 @@ export function dusk(state: GameState, plan: NightPlan): void {
   maybeStory(ctx, plan);
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onDusk?.(ctx, m);
   maybeRogueNight(ctx);
+  neglectAtDusk(ctx);
 }
 
 /** Night: resolve every queued action in household order, then night-time quirks. */
@@ -118,10 +122,13 @@ export function night(state: GameState): void {
   // Snapshot: a turning can add a resident mid-night, and they act from tomorrow.
   const residents = state.monsters.slice();
   for (const m of residents) {
+    if (m.assignedAction !== 'lieLow') m.memo['lowStreak'] = 0;
     if (m.assignedAction === null) {
-      emit(ctx, 'idle', tr('loop.idle.1', { name: m.name }), { monsterId: m.id });
+      const outing = state.log.some((e) => e.night === state.night && e.monsterId === m.id && e.kind === 'neglect');
+      if (!outing) emit(ctx, 'idle', tr('loop.idle.1', { name: m.name }), { monsterId: m.id });
       continue;
     }
+    if (exhaustedBotch(ctx, m)) continue;
     resolveAction(ctx, m, { monsterId: m.id, kind: m.assignedAction, slot: 'night' });
   }
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onNight?.(ctx, m);
@@ -278,6 +285,7 @@ export function dawn(state: GameState): void {
   const ctx: Ctx = { state, phase: 'dawn' };
   for (const m of state.monsters) {
     applyDecay(ctx, m);
+    neglectAtDawn(ctx, m);
     updateAnger(ctx, m);
   }
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onDawn?.(ctx, m);
@@ -292,6 +300,7 @@ export function dawn(state: GameState): void {
   const before = village.suspicion;
   const moodBefore = moodFor(before);
   villageTalks(ctx);
+  unseenAtDawn(ctx);
   hunterAtDawn(ctx, moodRank(moodBefore) >= moodRank('snooping'));
   if (state.house.householdAnger >= ANGRY_HOUSE_LEVEL) {
     addSuspicion(ctx, ANGRY_HOUSE_SUSPICION);
@@ -300,23 +309,17 @@ export function dawn(state: GameState): void {
     });
   }
 
-  const tune = tuning(state);
+  const tune = { ...tuning(state), rumour: tuning(state).rumour + BALANCE.rumourDelta };
   if (state.noise > 0) {
     state.pendingSuspicion += tune.rumour;
     emit(ctx, 'rumour', tr('loop.rumour.1', { rumour: tune.rumour }), {
       data: { suspicion: tune.rumour, noise: state.noise },
     });
-  } else {
-    const gap = BASELINE_SUSPICION - before;
-    const drift = Math.sign(gap) * Math.min(tune.quietDrift, Math.abs(gap));
-    if (drift !== 0) {
-      state.pendingSuspicion += drift;
-      const text =
-        drift < 0
-          ? tr('loop.text.4', { drift })
-          : tr('loop.text.5', { drift });
-      emit(ctx, 'quietNight', text, { data: { suspicion: drift } });
-    }
+  } else if (before < BASELINE_SUSPICION) {
+    // A quiet night never buys calm (MM-52); below the baseline the village only grows curious.
+    const drift = Math.min(tune.curiosity, BASELINE_SUSPICION - before);
+    state.pendingSuspicion += drift;
+    emit(ctx, 'quietNight', tr('loop.text.5', { drift }), { data: { suspicion: drift } });
   }
 
   const after = clamp(before + state.pendingSuspicion);

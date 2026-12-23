@@ -14,7 +14,7 @@ describe('Feature: Transform / Infect relationship tree', () => {
     fullNight(game, plan({ count: 'socialise' }));
     expect(mark(game).relationship).toBe('friend');
     expectLogSays(game, 'now counts The Count a friend');
-    expect(suspicionAtEndOfNight(game)).toBe(41);
+    expect(suspicionAtEndOfNight(game)).toBe(43);
   });
 
   it('Scenario: Two charms make a confidant who keeps the secret', () => {
@@ -23,7 +23,7 @@ describe('Feature: Transform / Infect relationship tree', () => {
     expect(mark(game).relationship).toBe('confidant');
     expect(game.village.allies).toHaveLength(1);
     expectLogSays(game, "now keeps the manor's secrets");
-    expect(suspicionAtEndOfNight(game)).toBe(42);
+    expect(suspicionAtEndOfNight(game)).toBe(46);
   });
 
   it('Scenario: Three charms make a thrall who talks the rumours down', () => {
@@ -31,7 +31,7 @@ describe('Feature: Transform / Infect relationship tree', () => {
     fullNights(game, plan({ count: 'socialise' }), 3);
     expect(mark(game).relationship).toBe('thrall');
     expectLogSays(game, 'talked the rumours down');
-    expect(suspicionAtEndOfNight(game)).toBe(52);
+    expect(suspicionAtEndOfNight(game)).toBe(58);
   });
 
   it('Scenario: Four charms turn the villager', () => {
@@ -42,7 +42,7 @@ describe('Feature: Transform / Infect relationship tree', () => {
     expect(game.monsters).toHaveLength(4);
     expect(game.monsters.some((x) => x.id === `turned-${m.id}`)).toBe(true);
     for (const n of m.neighbours) expect(townie(game, n).awareness).toBe(30);
-    expect(suspicionAtEndOfNight(game)).toBe(83);
+    expect(suspicionAtEndOfNight(game)).toBe(91);
   });
 
   it('Scenario: A turned villager takes orders like anyone else', () => {

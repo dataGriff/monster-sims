@@ -22,9 +22,9 @@ describe('Feature: Needs', () => {
 
   it('Scenario: A need crossing below 20 emits a critical event', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
-    setNeed(game, 'wolfman', 'hunger', 25);
+    setNeed(game, 'wolfman', 'social', 25);
     fullNight(game, IDLE);
-    expectLogSays(game, 'hunger has become critical', 'wolfman');
+    expectLogSays(game, 'social has become critical', 'wolfman');
   });
 
   it('Scenario: A need already below 20 does not re-announce itself', () => {
@@ -36,7 +36,7 @@ describe('Feature: Needs', () => {
 
   it('Scenario: Anger rises while a need is critical and falls otherwise', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
-    setNeeds(game, 'wolfman', { hunger: 5, anger: 20 });
+    setNeeds(game, 'wolfman', { hygiene: 5, anger: 20 });
     setNeed(game, 'golem', 'anger', 20);
     fullNight(game, IDLE);
     expect(need(game, 'wolfman', 'anger')).toBe(30);

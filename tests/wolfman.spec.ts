@@ -44,7 +44,7 @@ describe('Feature: The Wolf Man', () => {
     expect(eventsOfKind(game, 'action', 'wolfman')).toHaveLength(0);
     expect(brokenFurnitureNames(game)).toEqual(expect.arrayContaining(KITCHEN));
     expectLogSays(game, 'remembers nothing', 'wolfman');
-    expect(suspicionAtEndOfNight(game)).toBe(49);
+    expect(suspicionAtEndOfNight(game)).toBe(54);
   });
 
   it('Scenario: A cover-job shift on a full moon is a disaster', () => {
@@ -52,7 +52,7 @@ describe('Feature: The Wolf Man', () => {
     itIsTheDuskOfNight(game, 7);
     fullNight(game, plan({ wolfman: 'coverJob' }));
     expectLogSays(game, 'ended in disaster', 'wolfman');
-    expect(suspicionAtEndOfNight(game)).toBe(59);
+    expect(suspicionAtEndOfNight(game)).toBe(64);
   });
 
   it('Scenario: On an ordinary night he just does his job', () => {

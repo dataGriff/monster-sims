@@ -5,13 +5,13 @@ const SLUG = /^[a-z][a-z0-9-]*$/;
 /** A sensible 7-night rotation used by `pnpm play` when no plan is given. */
 export const DEFAULT_PLAN: Plan = {
   nights: [
-    { night: { count: 'feed', wolfman: 'coverJob', golem: 'sleep' } },
-    { night: { count: 'socialise', wolfman: 'sleep', golem: 'repair' }, day: { wolfman: 'coverJob' } },
-    { night: { count: 'coverJob', wolfman: 'feed', golem: 'socialise' } },
+    { night: { count: 'coverJob', wolfman: 'coverJob', golem: 'coverJob' } },
+    { night: { count: 'coverJob', wolfman: 'coverJob', golem: 'sleep' } },
+    { night: { count: 'feed', wolfman: 'feed', golem: 'coverJob' } },
     { night: { count: 'gameNight', wolfman: 'gameNight', golem: 'gameNight' } },
-    { night: { count: 'feed', wolfman: 'coverJob', golem: 'sleep' }, day: { wolfman: 'coverJob' } },
-    { night: { count: 'coverJob', wolfman: 'repair', golem: 'feed' } },
-    { night: { count: 'lieLow', wolfman: 'lieLow', golem: 'lieLow' } },
+    { night: { count: 'sleep', wolfman: 'coverJob', golem: 'coverJob' } },
+    { night: { count: 'feed', wolfman: 'lieLow', golem: 'repair' } },
+    { night: { count: 'coverJob', wolfman: 'lieLow', golem: 'coverJob' } },
   ],
 };
 

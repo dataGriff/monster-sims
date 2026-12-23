@@ -61,16 +61,16 @@ describe('Feature: The Invisible Man', () => {
   it('Scenario: Whatever he does raises the least Suspicion', () => {
     const game = aNewGame({ seed: 42, suspicion: 30, household: HOUSEHOLD });
     fullNight(game, plan({ invisible: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(35);
+    expect(suspicionAtEndOfNight(game)).toBe(37);
     expectLogSays(game, 'Hardly anyone noticed', 'invisible');
     const control = aNewGame({ seed: 42, suspicion: 30, household: HOUSEHOLD });
     fullNight(control, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(control)).toBe(36);
+    expect(suspicionAtEndOfNight(control)).toBe(38);
   });
 
   it('Scenario: Even a bad shift is only half noticed', () => {
     const game = aNewGame({ seed: seedWhere(rollBelow(0.2)), suspicion: 30, household: HOUSEHOLD });
     fullNight(game, plan({ invisible: 'coverJob' }));
-    expect(suspicionAtEndOfNight(game)).toBe(37);
+    expect(suspicionAtEndOfNight(game)).toBe(38);
   });
 });

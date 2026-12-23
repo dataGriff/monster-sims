@@ -285,6 +285,8 @@ export interface GameState {
   pendingSuspicion: number;
   /** Count of things this night that gave the village something to talk about. */
   noise: number;
+  /** Consecutive nights nobody from the manor was seen in the village (MM-52). */
+  unseenNights: number;
   /** Monsters who have stormed out. */
   departed: string[];
   /** Monsters the mob took. */
