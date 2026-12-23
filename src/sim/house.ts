@@ -1,3 +1,4 @@
+import { residentDef } from './residents.ts';
 import type { Archetype, House, Room, RoomId } from './types.ts';
 
 export const ROOMS: readonly Omit<Room, 'lit'>[] = [
@@ -26,7 +27,11 @@ export function createHouse(household: readonly Archetype[] = []): House {
       { id: 'cot', name: 'camp cot', room: 'attic', broken: false },
   ];
   if (household.includes('mummy')) furniture.push({ id: 'sarcophagus', name: 'sarcophagus', room: 'crypt', broken: false });
-  if (household.includes('lakeling')) furniture.push({ id: 'tub', name: 'claw-foot tub', room: 'kitchen', broken: false });
+  // Residents defined as data bring their own bed (MM-64); the Lake Creature's tub comes from here.
+  for (const a of household) {
+    const def = residentDef(a);
+    if (def && !furniture.some((f) => f.id === def.bed.id)) furniture.push({ id: def.bed.id, name: def.bed.name, room: def.bedroom, broken: false });
+  }
   if (household.includes('phantom')) furniture.push({ id: 'daybed', name: 'daybed', room: 'parlour', broken: false });
   if (household.includes('bride')) furniture.push({ id: 'slab2', name: 'second slab', room: 'workshop', broken: false });
   if (household.includes('hunchback')) furniture.push({ id: 'belfry', name: 'belfry bunk', room: 'roof', broken: false });

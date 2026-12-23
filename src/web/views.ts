@@ -15,13 +15,13 @@ import { getQuirk } from '../sim/quirks.ts';
 import { pendingStory, type Story } from '../sim/stories.ts';
 import { ACTION_KINDS, type ActionKind, type Archetype, type Event as SimEvent, type GameState, type Monster } from '../sim/types.ts';
 import { THRESHOLDS } from '../sim/village.ts';
-import { PLATES, romanNumeral } from './art/bestiary.ts';
+import { plateFor, romanNumeral } from './art/bestiary.ts';
 import { BONE, onAccent } from './art/palette.ts';
 import { THEME_LABELS, type ThemeName } from './design/tokens.ts';
 import { fragment, h, type VNode } from './kit/h.ts';
 import { button, catalogueItem, chip, chips, eyebrow, gauge, lockedPlate, meter, moonIcon, panelTitle, plate, portrait, select, storyCard, tileGroup, toggle, type Tone } from './kit/components.ts';
 import { icon } from './kit/icons.ts';
-import { ACCENTS, hudModel, riskHints, type Hud } from './viewmodel.ts';
+import { accentOf, hudModel, riskHints, type Hud } from './viewmodel.ts';
 
 export interface Draft {
   night: Record<string, ActionKind | null>;
@@ -356,7 +356,7 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts
   const rows = ended
     ? []
     : state.monsters.map((m) => {
-        const accent = ACCENTS[m.archetype] ?? BONE;
+        const accent = accentOf(m.archetype) ?? BONE;
         const current = draft.night[m.id] ?? null;
         const hints = riskHints(state, m, current);
         return h(
@@ -497,10 +497,10 @@ export function bestiaryView(met: ReadonlySet<Archetype>, artefacts: readonly st
       { class: 'plates' },
       PLAYABLE.map((a, i) => {
         const number = `Plate ${romanNumeral(i + 1)}`;
-        const accent = ACCENTS[a] ?? BONE;
+        const accent = accentOf(a) ?? BONE;
         if (!met.has(a)) return lockedPlate(number, a, accent, lockNotes.get(a));
         const m = createArchetype(a);
-        const copy = PLATES[a as keyof typeof PLATES];
+        const copy = plateFor(a) ?? { binomial: '', note: '' };
         return plate({
           number,
           accent,

@@ -13,7 +13,7 @@
 export type MonsterId = string;
 
 /** The built-in archetypes. A monster's `archetype` picks its quirks and text. */
-export type Archetype =
+export type BuiltinArchetype =
   | 'count'
   | 'wolfman'
   | 'golem'
@@ -27,6 +27,9 @@ export type Archetype =
   | 'cwnannwn'
   | 'gwrach'
   | 'fledgling';
+
+/** Any resident: a built-in one, or one defined as data (MM-64) under its own id. */
+export type Archetype = BuiltinArchetype | (string & {});
 
 /** Which village the manor stands over. The valley is the Welsh folklore set. */
 export type Setting = 'manor' | 'valley';
@@ -65,7 +68,7 @@ export type ActionKind = (typeof ACTION_KINDS)[number];
 
 export type Phase = 'dusk' | 'night' | 'dawn' | 'day';
 
-export type QuirkId =
+export type BuiltinQuirkId =
   | 'nocturnalFeeder'
   | 'daylightDrain'
   | 'noReflection'
@@ -103,6 +106,9 @@ export type QuirkId =
   | 'deathWail'
   | 'mistBorn'
   | 'crossroads';
+
+/** Built-in quirks, or ones made from templates by a data-defined resident (MM-64). */
+export type QuirkId = BuiltinQuirkId | (string & {});
 
 export interface CoverJob {
   /** Human-readable job title, e.g. "night watchman". */

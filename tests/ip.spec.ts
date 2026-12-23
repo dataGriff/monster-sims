@@ -49,7 +49,7 @@ describe('Feature: IP audit', () => {
 
   it('Scenario: None of the forbidden terms appear in the repository text', () => {
     const terms = forbiddenTerms().map((t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
-    const files = ['src', 'features', 'tests', 'plans', 'docs']
+    const files = ['src', 'features', 'tests', 'plans', 'docs', 'mods']
       .flatMap((d) => walk(join(ROOT, d)))
       .concat(join(ROOT, 'README.md'));
     const hits: string[] = [];

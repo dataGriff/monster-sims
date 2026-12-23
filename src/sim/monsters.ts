@@ -1,6 +1,7 @@
 import { createBride } from './archetypes/bride.ts';
 import { createHunchback } from './archetypes/hunchback.ts';
 import { createLakeCreature } from './archetypes/lakeling.ts';
+import { createResident, residentDef, residentDefs } from './residents.ts';
 import { createPhantom } from './archetypes/phantom.ts';
 import { createCwnAnnwn, createGwrach, createGwyllgi } from './archetypes/welsh.ts';
 import { createFledgling, job } from './fledgling.ts';
@@ -119,6 +120,11 @@ export const PLAYABLE: readonly Archetype[] = [
   'gwrach',
 ];
 
+/** Everyone who can start in a household: the built-in residents, then any registered as data (MM-64). */
+export function playable(): string[] {
+  return [...PLAYABLE, ...residentDefs().map((d) => d.id).filter((id) => !(PLAYABLE as readonly string[]).includes(id))];
+}
+
 /** The valley's own household: the Welsh folklore set. */
 export const VALLEY_HOUSEHOLD: readonly Archetype[] = ['gwyllgi', 'cwnannwn', 'gwrach'];
 
@@ -150,6 +156,11 @@ export function createArchetype(a: Archetype): Monster {
       return createGwrach();
     case 'fledgling':
       throw new Error('A fledgling joins by being turned, not at launch');
+    default: {
+      const def = residentDef(a);
+      if (!def) throw new Error(`No resident "${a}" is registered`);
+      return createResident(def);
+    }
   }
 }
 

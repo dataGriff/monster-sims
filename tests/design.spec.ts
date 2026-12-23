@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALARM, BONE, INK, LAMP, WARN, contrast, onAccent } from '../src/web/art/palette.ts';
 import { PLAYABLE } from '../src/sim/monsters.ts';
-import { ACCENTS } from '../src/web/viewmodel.ts';
+import { accentOf } from '../src/web/viewmodel.ts';
 import { BREAKPOINTS, MOTION, PRIMITIVES, THEMES, TYPE, buildTokensCss, defaultTheme, motion, type MotionKey, type ThemeName } from '../src/web/design/tokens.ts';
 import { RAW_COLOUR, ROOT, declarations, definedVars, readCss, usedVars } from './css.ts';
 
@@ -96,7 +96,7 @@ describe('Feature: Design framework', () => {
 
   it("Scenario: Text on a resident's accent is always legible", () => {
     for (const a of PLAYABLE) {
-      const accent = ACCENTS[a]!;
+      const accent = accentOf(a)!;
       expect(contrast(onAccent(accent), accent), a).toBeGreaterThanOrEqual(4.5);
     }
   });

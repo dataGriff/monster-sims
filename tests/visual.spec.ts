@@ -18,7 +18,7 @@ import { drawCard } from '../src/web/art/post.ts';
 import { ICONS, icon, type IconName } from '../src/web/kit/icons.ts';
 import { choreograph, frameAt, keyframes, stageStart, stagedScene } from '../src/web/choreo.ts';
 import { drawScene, type Scene } from '../src/web/render.ts';
-import { ACCENTS, daylight, moonPhase, spriteStates } from '../src/web/viewmodel.ts';
+import { accentOf, daylight, moonPhase, spriteStates } from '../src/web/viewmodel.ts';
 import { recorder } from './canvas.ts';
 
 function fingerprint(draw: (c: CanvasRenderingContext2D) => void): string {
@@ -56,7 +56,7 @@ describe('Feature: Visual regression', () => {
     for (const a of [...PLAYABLE, 'fledgling']) {
       for (const style of STYLES) {
         for (const pose of POSES) {
-          prints[`${a} ${pose} ${style}`] = fingerprint((c) => drawFigure(c, a, { pose, t: 12, accent: ACCENTS[a] ?? '#999999', style, motion: false }));
+          prints[`${a} ${pose} ${style}`] = fingerprint((c) => drawFigure(c, a, { pose, t: 12, accent: accentOf(a) ?? '#999999', style, motion: false }));
         }
       }
     }

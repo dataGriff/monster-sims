@@ -4,14 +4,16 @@
  * Habits come from the sim's own quirk descriptions, so the guide cannot
  * drift from the rules.
  */
-import type { Archetype } from '../../sim/types.ts';
+import { residentDef } from '../../sim/residents.ts';
+import type { BuiltinArchetype } from '../../sim/types.ts';
 
 export interface PlateCopy {
   binomial: string;
   note: string;
 }
 
-export const PLATES: Record<Exclude<Archetype, 'fledgling'>, PlateCopy> = {
+/** Copy for the built-in residents; residents defined as data bring their own (MM-64). */
+export const PLATES: Record<Exclude<BuiltinArchetype, 'fledgling' | 'lakeling'>, PlateCopy> = {
   count: {
     binomial: 'Sanguisuga nobilis',
     note: 'Feed him at night or he starves; nothing else fills him. Keep him out of daylight. His charm wins villagers over, but every evening out is talked about.',
@@ -31,10 +33,6 @@ export const PLATES: Record<Exclude<Archetype, 'fledgling'>, PlateCopy> = {
   invisible: {
     binomial: 'Homo pellucidus',
     note: 'Left at home he plays pranks on the household. Send him out instead; hardly anyone notices what he does.',
-  },
-  lakeling: {
-    binomial: 'Rana lacustris maior',
-    note: 'He must stay wet. Keep the tub in one piece and let him soak, and accept that the hall will flood.',
   },
   phantom: {
     binomial: 'Larva musica',
@@ -73,4 +71,9 @@ export function romanNumeral(n: number): string {
     }
   }
   return out;
+}
+
+/** A resident's field-guide copy: the built-in table, else its data's `bestiary`. */
+export function plateFor(archetype: string): PlateCopy | undefined {
+  return (PLATES as Record<string, PlateCopy>)[archetype] ?? residentDef(archetype)?.bestiary;
 }

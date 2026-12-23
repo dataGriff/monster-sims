@@ -10,6 +10,7 @@
  *  - plate: sepia ink and wash, for the bestiary's field-guide plates;
  *  - shadow: a flat silhouette, for plates not yet unlocked.
  */
+import { residentDef, type FigureDef, type FigurePart } from '../../sim/residents.ts';
 import { BONE, INK, SEPIA, SEPIA_WASH, mix, withAlpha } from './palette.ts';
 
 export type Pose = 'idle' | 'walk' | 'act' | 'asleep';
@@ -234,40 +235,6 @@ const drawInvisible: Drawer = (c, p, r) => {
   shape(c, [-4.2, -46.5, 4.2, -46.5, 3.8, -53, -3.8, -53], p.dark, p.rim, p.lw * 0.7);
 };
 
-const drawLakeling: Drawer = (c, p, r) => {
-  limb(c, -4, -8, -7.5, -3, 3.4, p.dark);
-  limb(c, -7.5, -3, -4 - r.swing * 2, 0, 3.2, p.dark);
-  limb(c, 4, -8, 7.5, -3, 3.4, p.dark);
-  limb(c, 7.5, -3, 4 + r.swing * 2, 0, 3.2, p.dark);
-  oval(c, 0, -18, 10, 11.5, p.body, p.rim, p.lw);
-  oval(c, 2, -17, 5, 7, withAlpha(p.skin, p.style === 'shadow' ? 0 : 0.16));
-  oval(c, 0, -30, 8, 6, p.body, p.rim, p.lw);
-  c.beginPath();
-  c.moveTo(-5, -28.5);
-  c.quadraticCurveTo(0, -25.5, 5, -28.5);
-  c.strokeStyle = p.dark;
-  c.lineWidth = 1;
-  c.stroke();
-  oval(c, -4, -35.5, 2.4, 2.4, p.skin, p.rim, 0.6);
-  oval(c, 4, -35.5, 2.4, 2.4, p.skin, p.rim, 0.6);
-  oval(c, -3.6, -35.4, 0.9, 1.2, INK);
-  oval(c, 4.4, -35.4, 0.9, 1.2, INK);
-  const weed = withAlpha(p.style === 'plate' ? p.rim : p.skin, p.style === 'shadow' ? 0 : 0.55);
-  for (let i = 0; i < 6; i++) {
-    const x = -6 + i * 2.4;
-    const end = -22 + (i % 2) * 4;
-    c.beginPath();
-    c.moveTo(x, -34.5);
-    c.quadraticCurveTo(x - 2 + Math.sin(r.t / 25 + i), (end - 34.5) / 2 - 17, x + Math.sin(i), end);
-    c.strokeStyle = weed;
-    c.lineWidth = 0.9;
-    c.stroke();
-  }
-  const handY = r.lift > 0 ? -34 - r.lift * 3 : -14;
-  limb(c, 8, -22, 12, handY, 2.6, p.body);
-  shape(c, [12, handY, 15, handY - 2, 15.5, handY + 1, 13, handY + 2.5], p.body, p.rim, 0.6);
-};
-
 const drawPhantom: Drawer = (c, p, r) => {
   legs(c, p, r, -14, 3, 3);
   shape(c, [-6.5, -38, 6.5, -38, 9, -20, 12, -3, 2, -1, -9, -2, -10, -20], p.body, p.rim, p.lw);
@@ -424,6 +391,165 @@ const drawHooded: Drawer = (c, p, r) => {
   oval(c, 0, -40, 2.6, 3.2, p.dark);
 };
 
+/* ---------- parts, for residents defined as data (MM-64) ---------- */
+
+type PartDrawer = (c: Ctx, p: Paint, r: Rig, q: FigurePart) => void;
+const n = (q: FigurePart, k: string, d: number): number => (typeof q[k] === 'number' ? (q[k] as number) : d);
+const b = (q: FigurePart, k: string, d: boolean): boolean => (typeof q[k] === 'boolean' ? (q[k] as boolean) : d);
+const fade = (p: Paint, alpha: number) => withAlpha(p.style === 'plate' ? p.rim : p.skin, p.style === 'shadow' ? 0 : alpha);
+
+/**
+ * The silhouette parts a data-defined resident is assembled from. Parameter
+ * names and meanings are listed in `PART_PARAMS` (src/sim/residents.ts) and
+ * docs/modding.md; every parameter has a default.
+ */
+export const PARTS: Record<string, PartDrawer> = {
+  legs: (c, p, r, q) => legs(c, p, r, n(q, 'hipY', -14), n(q, 'spread', 3), n(q, 'width', 3.2)),
+  frogLegs: (c, p, r, q) => {
+    const [hx, hy, kx, ky] = [n(q, 'hipX', 4), n(q, 'hipY', -8), n(q, 'kneeX', 7.5), n(q, 'kneeY', -3)];
+    const w = n(q, 'width', 3.4);
+    const fw = n(q, 'footWidth', w);
+    limb(c, -hx, hy, -kx, ky, w, p.dark);
+    limb(c, -kx, ky, -hx - r.swing * 2, 0, fw, p.dark);
+    limb(c, hx, hy, kx, ky, w, p.dark);
+    limb(c, kx, ky, hx + r.swing * 2, 0, fw, p.dark);
+  },
+  body: (c, p, _r, q) => {
+    const shade = q['shade'] === 'dark' ? p.dark : q['shade'] === 'skin' ? p.skin : p.body;
+    oval(c, n(q, 'x', 0), n(q, 'y', -22), n(q, 'rx', 8), n(q, 'ry', 12), shade, p.rim, p.lw);
+  },
+  sheen: (c, p, _r, q) => oval(c, n(q, 'x', 2), n(q, 'y', -22), n(q, 'rx', 4), n(q, 'ry', 6), withAlpha(p.skin, p.style === 'shadow' ? 0 : n(q, 'alpha', 0.16))),
+  cloak: (c, p, _r, q) => {
+    const [top, hem, w, flare] = [n(q, 'top', -38), n(q, 'hem', -2), n(q, 'width', 7), n(q, 'flare', 14)];
+    const mid = top + (hem - top) * 0.4;
+    const pts = [-w, top, w, top, w + (flare - w) * 0.3, mid, flare, hem - 1];
+    for (let i = 1; i < 6; i++) {
+      const x = flare - (i * 2 * flare) / 6;
+      pts.push(x, hem - (i % 2 === 0 ? 3 : 0));
+    }
+    pts.push(-flare, hem, -w - (flare - w) * 0.3, mid);
+    shape(c, pts, p.body, p.rim, p.lw);
+    if (b(q, 'collar', true)) shape(c, [-w, top, -w - 3, top - 7, -w + 2, top + 2, w - 2, top + 2, w + 3, top - 7, w, top], p.dark, p.rim, p.lw * 0.8);
+  },
+  gown: (c, p, _r, q) => {
+    const [top, waist, hem, w, flare] = [n(q, 'top', -36), n(q, 'waist', -24), n(q, 'hem', -1), n(q, 'width', 5), n(q, 'flare', 11)];
+    shape(c, [-w, top, w, top, w - 1, waist, flare, hem, -flare, hem, -w + 1, waist], p.body, p.rim, p.lw);
+    line(c, [-w + 1, waist, w - 1, waist], p.detail, 0.8);
+  },
+  bandages: (c, p, _r, q) => {
+    const [top, bottom, w, count] = [n(q, 'top', -44), n(q, 'bottom', -14), n(q, 'width', 7), Math.max(1, Math.round(n(q, 'count', 10)))];
+    const step = (bottom - top) / count;
+    for (let i = 0; i <= count; i++) line(c, [-w, top + i * step + 0.6, w, top + i * step - 0.6], fade(p, 0.45), 0.8);
+  },
+  hound: (c, p, r, q) => hound(c, p, r, { len: n(q, 'length', 30), h: n(q, 'height', 28), body: p.body, ear: p.dark, glow: b(q, 'glow', false) }),
+  head: (c, p, _r, q) => {
+    const skin = b(q, 'skin', true);
+    oval(c, n(q, 'x', 0), n(q, 'y', -43), n(q, 'rx', 4.3), n(q, 'ry', 5.2), skin ? p.skin : p.body, p.rim, skin ? p.lw * 0.6 : p.lw);
+  },
+  hood: (c, p, _r, q) => {
+    const [y, w, h] = [n(q, 'y', -36), n(q, 'width', 6), n(q, 'height', 12)];
+    shape(c, [-w, y, 0, y - h, w, y, w - 1, y + 4, -w + 1, y + 4], p.dark, p.rim, p.lw);
+    oval(c, 0, y - h / 3, w * 0.42, h * 0.27, INK);
+  },
+  hat: (c, p, _r, q) => {
+    const [y, w, h, brim] = [n(q, 'y', -47), n(q, 'width', 4), n(q, 'height', 6), n(q, 'brim', 1.5)];
+    shape(c, [-w, y, w, y, w - 0.5, y - h, -w + 0.5, y - h], p.dark, p.rim, p.lw * 0.7);
+    oval(c, 0, y, w + brim, 1.2, p.dark, p.rim, p.lw * 0.7);
+  },
+  horns: (c, p, _r, q) => {
+    const [y, s, len] = [n(q, 'y', -46), n(q, 'spread', 3), n(q, 'length', 6)];
+    shape(c, [-s, y, -s - len * 0.6, y - len, -s + 1.4, y - 0.4], p.skin, p.rim, 0.6);
+    shape(c, [s, y, s + len * 0.6, y - len, s - 1.4, y - 0.4], p.skin, p.rim, 0.6);
+  },
+  ears: (c, p, _r, q) => {
+    const [y, s, hgt] = [n(q, 'y', -46), n(q, 'spread', 3.5), n(q, 'height', 5)];
+    shape(c, [-s - 1.2, y, -s, y - hgt, -s + 1.4, y], p.dark, p.rim, p.lw);
+    shape(c, [s - 1.4, y, s, y - hgt, s + 1.2, y], p.dark, p.rim, p.lw);
+  },
+  mouth: (c, p, _r, q) => {
+    const [x, y, w] = [n(q, 'x', 0), n(q, 'y', -40), n(q, 'width', 2)];
+    c.beginPath();
+    c.moveTo(x - w, y);
+    c.quadraticCurveTo(x, y + n(q, 'curve', 1), x + w, y);
+    c.strokeStyle = p.dark;
+    c.lineWidth = 1;
+    c.stroke();
+  },
+  eyes: (c, p, _r, q) => {
+    const [x, y, g, rad] = [n(q, 'x', 0), n(q, 'y', -43.8), n(q, 'gap', 1.6), n(q, 'r', 0.7)];
+    if (b(q, 'glow', false) && p.style === 'stage') {
+      c.save();
+      c.shadowColor = p.detail;
+      c.shadowBlur = 6;
+      eyes(c, x - g, y, x + g, y, rad, p.detail);
+      c.restore();
+    } else {
+      eyes(c, x - g, y, x + g, y, rad, p.style === 'stage' ? p.detail : p.eye);
+    }
+  },
+  goggleEyes: (c, p, _r, q) => {
+    const [x, y, rad] = [n(q, 'x', 4), n(q, 'y', -35.5), n(q, 'r', 2.4)];
+    oval(c, -x, y, rad, rad, p.skin, p.rim, 0.6);
+    oval(c, x, y, rad, rad, p.skin, p.rim, 0.6);
+    oval(c, -x + 0.4, y + 0.1, rad * 0.375, rad * 0.5, INK);
+    oval(c, x + 0.4, y + 0.1, rad * 0.375, rad * 0.5, INK);
+  },
+  strands: (c, p, r, q) => {
+    const [x0, y, count, gap, len] = [n(q, 'x', -6), n(q, 'y', -34.5), Math.round(n(q, 'count', 6)), n(q, 'gap', 2.4), n(q, 'length', 12.5)];
+    const colour = fade(p, n(q, 'alpha', 0.55));
+    for (let i = 0; i < count; i++) {
+      const x = x0 + i * gap;
+      const end = y + len + (i % 2) * 4;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x - 2 + Math.sin(r.t / 25 + i), (end + y) / 2 - 17, x + Math.sin(i), end);
+      c.strokeStyle = colour;
+      c.lineWidth = 0.9;
+      c.stroke();
+    }
+  },
+  arm: (c, p, r, q) => {
+    const [x, y, reach, w] = [n(q, 'x', 6), n(q, 'y', -34), n(q, 'reachX', 8), n(q, 'width', 2.4)];
+    const hy = r.lift > 0 ? n(q, 'liftY', -44) - r.lift * 3 : n(q, 'handY', -20) + (q['hand'] === 'webbed' ? 0 : r.swing * 2);
+    limb(c, x, y, reach, hy, w, p.body);
+    if (q['hand'] === 'webbed') shape(c, [reach, hy, reach + 3, hy - 2, reach + 3.5, hy + 1, reach + 1, hy + 2.5], p.body, p.rim, 0.6);
+    else if (q['hand'] === 'claw') line(c, [reach - 1, hy - 1, reach + 1, hy - 3, reach + 2, hy - 0.5, reach + 3.5, hy - 2], p.skin, 0.9);
+  },
+  tail: (c, p, r, q) => {
+    const [x, y, len, curl] = [n(q, 'x', -6), n(q, 'y', -14), n(q, 'length', 10), n(q, 'curl', 4)];
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x - len * 0.7, y + 2 + Math.sin(r.t / 15), x - len, y - curl);
+    c.strokeStyle = p.dark;
+    c.lineWidth = 2;
+    c.lineCap = 'round';
+    c.stroke();
+    c.lineCap = 'butt';
+  },
+  lantern: (c, p, r, q) => {
+    const [x, y] = [n(q, 'x', 11), n(q, 'y', -20)];
+    const sway = Math.sin(r.t / 12) * 0.8;
+    line(c, [x, y - 4, x + sway, y], p.dark, 0.7);
+    shape(c, [x - 2 + sway, y, x + 2 + sway, y, x + 2.4 + sway, y + 5, x - 2.4 + sway, y + 5], p.dark, p.rim, 0.6);
+    if (p.style === 'stage') {
+      c.save();
+      c.shadowColor = p.detail;
+      c.shadowBlur = 8;
+      oval(c, x + sway, y + 2.5, 1.3, 1.8, p.detail);
+      c.restore();
+    } else {
+      oval(c, x + sway, y + 2.5, 1.1, 1.5, p.style === 'plate' ? p.rim : p.dark);
+    }
+  },
+};
+
+/** A figure assembled from parts, drawn back to front. */
+export function partsDrawer(def: FigureDef): Drawer {
+  return (c, p, r) => {
+    for (const q of def.parts) PARTS[q.part]?.(c, p, r, q);
+  };
+}
+
 interface FigureSpec {
   height: number;
   quadruped?: boolean;
@@ -436,7 +562,6 @@ export const FIGURES: Record<string, FigureSpec> = {
   golem: { height: 46, draw: drawGolem },
   mummy: { height: 46, draw: drawMummy },
   invisible: { height: 53, draw: drawInvisible },
-  lakeling: { height: 38, draw: drawLakeling },
   phantom: { height: 51, draw: drawPhantom },
   bride: { height: 47, draw: drawBride },
   hunchback: { height: 32, draw: drawHunchback },
@@ -446,17 +571,33 @@ export const FIGURES: Record<string, FigureSpec> = {
   fledgling: { height: 43, draw: drawFledgling },
 };
 
+const fromData = new Map<string, FigureSpec>();
+
+/** The drawn figure: built-in, else assembled from the resident's data. */
+function specFor(archetype: string): FigureSpec | undefined {
+  const built = FIGURES[archetype];
+  if (built) return built;
+  const def = residentDef(archetype);
+  if (!def) return undefined;
+  let spec = fromData.get(archetype);
+  if (!spec) {
+    spec = { height: def.figure.height, draw: partsDrawer(def.figure), ...(def.figure.quadruped ? { quadruped: true } : {}) };
+    fromData.set(archetype, spec);
+  }
+  return spec;
+}
+
 export function hasFigure(archetype: string): boolean {
-  return archetype in FIGURES;
+  return specFor(archetype) !== undefined;
 }
 
 export function figureHeight(archetype: string): number {
-  return FIGURES[archetype]?.height ?? 48;
+  return specFor(archetype)?.height ?? 48;
 }
 
 /** Draw one resident at the current origin (feet at 0, 0). */
 export function drawFigure(c: Ctx, archetype: string, o: FigureOptions): void {
-  const spec = FIGURES[archetype] ?? { height: 48, draw: drawHooded };
+  const spec = specFor(archetype) ?? { height: 48, draw: drawHooded };
   const motion = o.motion !== false;
   const t = motion ? o.t : 0;
   const p = paintFor(o.style ?? 'stage', o.accent);

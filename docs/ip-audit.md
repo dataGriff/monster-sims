@@ -4,7 +4,9 @@ Monster Manor draws only on folklore and public-domain literature. The
 household must never read as a specific studio's version of these creatures,
 in name, in text, or (once there is art) in silhouette. This document is the
 checklist; `tests/ip.spec.ts` enforces the text half of it by scanning the
-repository for the terms listed at the bottom and failing if any appear.
+repository (residents written as data and the mods in `mods/` included) for
+the terms listed at the bottom and failing if any appear. Mod authors: see
+`docs/modding.md`.
 
 ## Per-monster checklist
 

@@ -1,0 +1,55 @@
+{
+  "id": "bogle",
+  "name": "The Bogle",
+  "bedroom": "attic",
+  "bed": { "id": "strawheap", "name": "heap of straw" },
+  "needs": { "comfort": 50, "fun": 70 },
+  "decay": { "hunger": 8, "energy": 10, "social": 12, "fun": 10, "hygiene": 5, "comfort": 5, "bladder": 8 },
+  "coverJob": { "title": "crow-scarer", "relief": 7, "failChance": 0.15 },
+  "accent": "#88CCEE",
+  "bestiary": {
+    "binomial": "Larva agrestis",
+    "note": "A field-spirit who came in from the cold. Only company cheers him, he is never truly comfortable under a roof, and folk who glimpse him are never sure they did."
+  },
+  "quirks": [
+    {
+      "template": "onlyFillsFrom",
+      "description": "Fun only fills from socialising; games and sleep do nothing for him.",
+      "need": "fun",
+      "action": "socialise"
+    },
+    {
+      "template": "needCap",
+      "description": "Comfort never rises above 70: a roof is not a hedge.",
+      "need": "comfort",
+      "max": 70
+    },
+    {
+      "template": "everyKthNight",
+      "description": "Every third dusk his lantern goes bobbing over the marsh; the marsh-lights are company (social +10, Suspicion +2).",
+      "k": 3,
+      "need": "social",
+      "by": 10,
+      "suspicion": 2,
+      "event": "marshLight",
+      "text": "{name} went lantern-walking over the marsh at dusk (social +{value}, Suspicion +{suspicion})."
+    },
+    {
+      "template": "halveSuspicion",
+      "description": "Suspicion his own actions raise is halved: nobody is sure what they saw.",
+      "text": "Whoever saw it half-believes they dreamt it."
+    }
+  ],
+  "figure": {
+    "height": 44,
+    "parts": [
+      { "part": "legs", "hipY": -12, "spread": 2.6, "width": 2.6 },
+      { "part": "cloak", "top": -34, "hem": -3, "width": 6, "flare": 11, "collar": false },
+      { "part": "strands", "x": -5, "y": -30, "count": 5, "gap": 2.5, "length": 8, "alpha": 0.5 },
+      { "part": "arm", "x": 5, "y": -31, "reachX": 10, "handY": -20, "liftY": -40, "width": 2.2, "hand": "claw" },
+      { "part": "lantern", "x": 11, "y": -20 },
+      { "part": "hood", "y": -33, "width": 6, "height": 12 },
+      { "part": "eyes", "y": -40, "gap": 1.5, "r": 0.7, "glow": true }
+    ]
+  }
+}

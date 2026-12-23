@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findMonster } from '../src/sim/context.ts';
 import { PLAYABLE } from '../src/sim/monsters.ts';
 import { ROOM_BOXES } from '../src/web/art/stage.ts';
-import { ACCENTS, hudModel, moonPhase, riskHints, spriteStates } from '../src/web/viewmodel.ts';
+import { accentOf, hudModel, moonPhase, riskHints, spriteStates } from '../src/web/viewmodel.ts';
 import { aNewGame, dawn, duskAndNight, day, itIsTheDuskOfNight, plan } from './steps.ts';
 
 describe('Feature: Web client view-model', () => {
@@ -61,7 +61,7 @@ describe('Feature: Web client view-model', () => {
   });
 
   it('Scenario: Accents are distinct per archetype', () => {
-    const colours = PLAYABLE.map((a) => ACCENTS[a]);
+    const colours = PLAYABLE.map((a) => accentOf(a));
     expect(colours.every(Boolean)).toBe(true);
     expect(new Set(colours).size).toBe(colours.length);
   });

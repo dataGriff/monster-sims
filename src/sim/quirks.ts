@@ -13,7 +13,7 @@ import {
   syncAllies,
   townieAbroad,
 } from './townies.ts';
-import type { Action, Monster, NeedKey, QuirkId, Townie } from './types.ts';
+import type { Action, ActionKind, Monster, NeedKey, QuirkId, Townie } from './types.ts';
 import { t as tr } from './i18n.ts';
 
 /** What the Wolf Man's hygiene and comfort fall to under a full moon. */
@@ -28,6 +28,8 @@ export interface ActionOutcome {
 export interface Quirk {
   id: QuirkId;
   description: string;
+  /** An action this quirk takes outdoors, so it lights no window (data-defined residents). */
+  outdoors?: ActionKind;
   /** Needs this monster simply does not care about (ignored for anger). */
   ignoredNeeds?: NeedKey[];
   onDusk?: (ctx: Ctx, monster: Monster) => void;

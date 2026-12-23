@@ -5,14 +5,14 @@ import { createGame, runNight } from '../src/sim/loop.ts';
 import { DEFAULT_PLAN, planForNight } from '../src/sim/plan.ts';
 import { PLAYABLE, VALLEY_HOUSEHOLD } from '../src/sim/monsters.ts';
 import type { GameState } from '../src/sim/types.ts';
-import { PLATES, romanNumeral } from '../src/web/art/bestiary.ts';
+import { plateFor, romanNumeral } from '../src/web/art/bestiary.ts';
 import { FIGURES, drawFigure, hasFigure, type Pose } from '../src/web/art/figures.ts';
 import { FURNITURE, drawItemIcon } from '../src/web/art/furniture.ts';
 import { INK, contrast, mix } from '../src/web/art/palette.ts';
 import { drawCard } from '../src/web/art/post.ts';
 import { moonIllumination, moonPath, type MoonPhase } from '../src/web/art/scenery.ts';
 import { drawScene, hitTest, type RenderOptions, type Scene } from '../src/web/render.ts';
-import { ACCENTS, daylight, moonPhase, spriteStates, type Sprite } from '../src/web/viewmodel.ts';
+import { accentOf, daylight, moonPhase, spriteStates, type Sprite } from '../src/web/viewmodel.ts';
 import { hasNaN, recorder } from './canvas.ts';
 
 const POSES: Pose[] = ['idle', 'walk', 'act', 'asleep'];
@@ -59,7 +59,7 @@ describe('Feature: Art direction', () => {
       for (const pose of POSES) {
         for (const style of ['stage', 'plate', 'shadow'] as const) {
           const r = recorder();
-          drawFigure(r.ctx, a, { pose, t: 17, accent: ACCENTS[a]!, style });
+          drawFigure(r.ctx, a, { pose, t: 17, accent: accentOf(a)!, style });
           expect(r.calls.length, `${a} ${pose} ${style}`).toBeGreaterThan(5);
           expect(hasNaN(r.calls), `${a} ${pose} ${style}`).toBe(false);
         }
@@ -162,11 +162,11 @@ describe('Feature: Art direction', () => {
   it('Scenario: Accents stay legible on the dark stage', () => {
     const wall = mix('#4a4650', INK, 0.5);
     for (const a of PLAYABLE) {
-      const accent = ACCENTS[a]!;
+      const accent = accentOf(a)!;
       expect(contrast(accent, INK), `${a} on ink`).toBeGreaterThanOrEqual(3);
       expect(contrast(accent, wall), `${a} on a dark wall`).toBeGreaterThanOrEqual(1.8);
     }
-    const accents = PLAYABLE.map((a) => ACCENTS[a]);
+    const accents = PLAYABLE.map((a) => accentOf(a));
     expect(new Set(accents).size).toBe(accents.length);
   });
 
@@ -182,7 +182,7 @@ describe('Feature: Art direction', () => {
 
   it('Scenario: The field guide has a plate for every resident', () => {
     for (const a of PLAYABLE) {
-      const plate = PLATES[a as keyof typeof PLATES];
+      const plate = plateFor(a)!;
       expect(plate?.binomial, a).toMatch(/^[A-Z][a-z]+ [A-Za-z]+/);
       expect(plate?.note.length, a).toBeGreaterThan(40);
     }

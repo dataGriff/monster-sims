@@ -20,7 +20,7 @@ import { button, catalogueItem, chip, chips, eyebrow, gauge, lockedPlate, meter,
 import { h, mount, type VNode } from './kit/h.ts';
 import { ICONS, icon, type IconName } from './kit/icons.ts';
 import { STAGE_H, STAGE_W, drawScene, type Scene } from './render.ts';
-import { ACCENTS, daylight, moonPhase, spriteStates } from './viewmodel.ts';
+import { ACCENTS, accentOf, daylight, moonPhase, spriteStates } from './viewmodel.ts';
 
 const noop = () => {};
 
@@ -75,7 +75,7 @@ function accents(): VNode {
     'ul',
     { class: 'sg-accents' },
     PLAYABLE.map((a) => {
-      const accent = ACCENTS[a]!;
+      const accent = accentOf(a)!;
       return h(
         'li',
         { style: { '--accent': accent } },
@@ -182,7 +182,7 @@ function figures(): VNode {
                 const s = 58 / Math.max(fh, 40);
                 c.translate(38, pose === 'asleep' ? 60 : 72);
                 c.scale(s, s);
-                drawFigure(c, a, { pose, t: 12, accent: ACCENTS[a] ?? '#999999', style, motion: false });
+                drawFigure(c, a, { pose, t: 12, accent: accentOf(a) ?? '#999999', style, motion: false });
               }, `${a}, ${pose}, ${style}`),
               h('figcaption', null, `${pose} · ${style}`),
             ),

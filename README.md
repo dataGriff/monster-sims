@@ -365,7 +365,9 @@ src/sim/            pure simulation
   needs.ts          defaults and clamping
   context.ts        emit / adjustNeed / addSuspicion helpers shared by hooks
   quirks.ts         the quirk registry and the launch trio's, Mummy's and Invisible Man's rules
-  archetypes/       Lake Creature, Phantom, Bride, Hunchback, the Welsh set
+  residents.ts      residents as data: schema, validator, quirk templates, registry
+  residents/        bundled data residents (the Lake Creature)
+  archetypes/       Lake Creature (loads its data), Phantom, Bride, Hunchback, the Welsh set
   monsters.ts       factories, PLAYABLE, DEFAULT_HOUSEHOLD, VALLEY_HOUSEHOLD
   fledgling.ts      a turned villager
   house.ts          rooms, exposure, lights, furniture, defences
@@ -401,14 +403,29 @@ src/web/            browser client
   styleguide.ts     the living style guide (styleguide.html)
   ui.ts, styles.css the shell and the styles; main.ts wires it together
 scripts/            shots.ts: capture the reference images
-features/           one Gherkin file per feature (33)
+features/           one Gherkin file per feature (48)
 tests/              one Vitest spec per feature; steps.ts maps steps to sim calls
 plans/              example plan file
-docs/               backlog, playtest notes, IP audit, art direction and reference images
+mods/               example resident written as data (docs/modding.md)
+docs/               backlog, playtest notes, IP audit, art direction, modding guide and reference images
 .github/            CI: lint, typecheck, test, replayable smoke play
 ```
 
 ## How to add a monster
+
+**The quick way: write it as data.** A resident can be one JSON file: needs,
+decay, cover job, bed, accent, field-guide copy, habits picked from quirk
+templates (*a need only fills from one action*, *a need is capped*, *every
+Kth night…*, *Suspicion from their actions is halved*…) and a figure built
+from silhouette parts (cloak, hood, hound, bandages, lantern…). No engine
+code and no drawing code. `docs/modding.md` is the guide, `mods/bogle.json`
+is a worked example, and the Lake Creature is written this way too:
+
+```sh
+pnpm play --mod mods/bogle.json --household count,wolfman,bogle --verbose
+```
+
+**The full way, for rules the templates cannot express:**
 
 1. Add its id to `Archetype` in `src/sim/types.ts`, and its quirk ids to
    `QuirkId`.

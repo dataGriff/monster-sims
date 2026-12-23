@@ -78,7 +78,7 @@ export function actionLabel(kind: ActionKind): string {
 export function actionRoom(monster: Monster, kind: ActionKind): RoomId | null {
   switch (kind) {
     case 'feed':
-      return monster.quirks.some((q) => q === 'nocturnalFeeder' || q === 'freshwater' || q === 'nightRoad' || q === 'wildHunt')
+      return monster.quirks.some((q) => q === 'nocturnalFeeder' || q === 'nightRoad' || q === 'wildHunt' || getQuirk(q).outdoors === 'feed')
         ? null
         : 'kitchen';
     case 'sleep':

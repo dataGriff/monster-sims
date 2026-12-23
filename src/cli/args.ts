@@ -1,5 +1,7 @@
 import { DIFFICULTIES, OFFERED_RUNS, RUN_LENGTHS, type RunLength } from '../sim/difficulty.ts';
-import { PLAYABLE } from '../sim/monsters.ts';
+import { readFileSync } from 'node:fs';
+import { PLAYABLE, playable } from '../sim/monsters.ts';
+import { registerResident, residentDef, validateResident } from '../sim/residents.ts';
 import { TABLES, type Locale } from '../sim/i18n.ts';
 import type { Archetype, Difficulty, Setting } from '../sim/types.ts';
 
@@ -22,8 +24,28 @@ export interface CliArgs {
   help: boolean;
 }
 
+/** Load and register a resident defined as data; errors say what is wrong with the file (MM-64). */
+export function loadMod(file: string): string {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Error(`--mod ${file}: could not read it as JSON (${(err as Error).message})`, { cause: err });
+  }
+  const v = validateResident(raw);
+  if (!v.ok) throw new Error(`--mod ${file}: this resident is not valid:\n  - ${v.errors.join('\n  - ')}`);
+  const id = v.def.id;
+  if ((PLAYABLE as readonly string[]).includes(id) || id === 'fledgling') throw new Error(`--mod ${file}: "${id}" is already a resident; pick another id`);
+  if (!residentDef(id)) registerResident(raw);
+  return id;
+}
+
 export function parseArgs(argv: readonly string[]): CliArgs {
   const args: CliArgs = { seed: 42, nights: 7, json: false, verbose: false, sandbox: false, stories: true, lang: 'en', help: false };
+  // Mods load first, so --household can name them wherever they appear.
+  argv.forEach((a, i) => {
+    if (a === '--mod' && argv[i + 1] !== undefined) loadMod(argv[i + 1]!);
+  });
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = () => {
@@ -42,13 +64,16 @@ export function parseArgs(argv: readonly string[]): CliArgs {
       case '--household': {
         const list = next().split(',').map((x) => x.trim()).filter(Boolean);
         for (const a of list) {
-          if (!(PLAYABLE as readonly string[]).includes(a)) {
-            throw new Error(`--household: unknown monster "${a}" (expected ${PLAYABLE.join(', ')})`);
+          if (!playable().includes(a)) {
+            throw new Error(`--household: unknown monster "${a}" (expected ${playable().join(', ')})`);
           }
         }
         args.household = list as Archetype[];
         break;
       }
+      case '--mod':
+        next();
+        break;
       case '--save':
         args.save = next();
         break;
@@ -124,6 +149,8 @@ Usage: pnpm play [--seed N] [--plan plan.json] [--nights N] [--until N] [--save 
   --seed N       RNG seed (default 42). Same seed + plan = same log.
   --plan FILE    JSON dusk schedule; see plans/example.json.
   --household L  Comma list of residents from: ${PLAYABLE.join(',')}.
+  --mod FILE     Add a resident defined as data (docs/modding.md), e.g.
+                 --mod mods/bogle.json --household count,wolfman,bogle.
   --nights N     Nights to survive (default 7).
   --run R        short (7) or standard (14) nights.
   --difficulty D gentle, standard or harsh: tunes drift, rumour and the mob.

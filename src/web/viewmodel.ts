@@ -11,6 +11,7 @@ import { moodFor, THRESHOLDS } from '../sim/village.ts';
 import { isHuntNight } from '../sim/archetypes/welsh.ts';
 import { BALANCE } from '../sim/balance.ts';
 import { ignoredNeeds } from '../sim/quirks.ts';
+import { residentDef } from '../sim/residents.ts';
 import { LIE_LOW_RELIEF_BY_STREAK } from '../sim/actions.ts';
 
 /**
@@ -25,7 +26,6 @@ export const ACCENTS: Record<string, string> = {
   golem: '#009E73',
   mummy: '#F0E442',
   invisible: '#56B4E9',
-  lakeling: '#0072B2',
   phantom: '#CC79A7',
   bride: '#999999',
   hunchback: '#AA7744',
@@ -35,8 +35,13 @@ export const ACCENTS: Record<string, string> = {
   fledgling: '#D55E00',
 };
 
+/** A resident's accent: the built-in table, else the one its data defines (MM-64). */
+export function accentOf(archetype: string): string | undefined {
+  return ACCENTS[archetype] ?? residentDef(archetype)?.accent;
+}
+
 export function accentFor(m: Monster): string {
-  return ACCENTS[m.archetype] ?? '#FFFFFF';
+  return accentOf(m.archetype) ?? '#FFFFFF';
 }
 
 export type { Pose } from './art/figures.ts';

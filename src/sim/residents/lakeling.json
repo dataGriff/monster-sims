@@ -1,0 +1,70 @@
+{
+  "id": "lakeling",
+  "name": "lakeling.lakeling.1",
+  "bedroom": "kitchen",
+  "bed": { "id": "tub", "name": "claw-foot tub" },
+  "needs": { "hygiene": 100 },
+  "decay": { "hunger": 10, "energy": 10, "social": 10, "fun": 8, "hygiene": 20, "comfort": 5, "bladder": 10 },
+  "coverJob": { "title": "lock keeper", "relief": 8, "failChance": 0.2 },
+  "accent": "#0072B2",
+  "bestiary": {
+    "binomial": "Rana lacustris maior",
+    "note": "He must stay wet. Keep the tub in one piece and let him soak, and accept that the hall will flood."
+  },
+  "quirks": [
+    {
+      "id": "mustStayWet",
+      "template": "restoreInBed",
+      "description": "lakeling.mustStayWet.1",
+      "need": "hygiene",
+      "amount": 100,
+      "text": "lakeling.mustStayWet.2",
+      "missingText": "lakeling.mustStayWet.3"
+    },
+    {
+      "id": "mustStayWet",
+      "template": "belowAtDawn",
+      "need": "hygiene",
+      "below": 20,
+      "change": "comfort",
+      "by": -15,
+      "event": "dryingOut",
+      "text": "lakeling.dryingOut.1"
+    },
+    {
+      "id": "floodsHall",
+      "template": "chanceAfter",
+      "description": "lakeling.dryingOut.2",
+      "action": "sleep",
+      "onlyIfRestored": "hygiene",
+      "chance": 0.5,
+      "others": "comfort",
+      "by": -5,
+      "suspicion": 2,
+      "event": "flood",
+      "text": "lakeling.flood.1"
+    },
+    {
+      "id": "freshwater",
+      "template": "actionText",
+      "description": "lakeling.freshwater.1",
+      "action": "feed",
+      "text": "lakeling.freshwater.2",
+      "value": "hunger",
+      "outdoors": true
+    }
+  ],
+  "figure": {
+    "height": 38,
+    "parts": [
+      { "part": "frogLegs", "hipX": 4, "hipY": -8, "kneeX": 7.5, "kneeY": -3, "width": 3.4, "footWidth": 3.2 },
+      { "part": "body", "y": -18, "rx": 10, "ry": 11.5 },
+      { "part": "sheen", "x": 2, "y": -17, "rx": 5, "ry": 7, "alpha": 0.16 },
+      { "part": "head", "y": -30, "rx": 8, "ry": 6, "skin": false },
+      { "part": "mouth", "y": -28.5, "width": 5, "curve": 3 },
+      { "part": "goggleEyes", "x": 4, "y": -35.5, "r": 2.4 },
+      { "part": "strands", "x": -6, "y": -34.5, "count": 6, "gap": 2.4, "length": 12.5, "alpha": 0.55 },
+      { "part": "arm", "x": 8, "y": -22, "reachX": 12, "handY": -14, "liftY": -34, "width": 2.6, "hand": "webbed" }
+    ]
+  }
+}
