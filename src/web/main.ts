@@ -2,6 +2,7 @@
 import { UNLOCKS, unlocked } from '../sim/achievements.ts';
 import { CATALOGUE } from '../sim/build.ts';
 import { dailyOptions, dayKey } from '../sim/daily.ts';
+import { OFFERED_RUNS, RUN_LENGTHS } from '../sim/difficulty.ts';
 import { endingTitle } from '../sim/endings.ts';
 import { loadGame, parseSave, saveGame, withoutLastNight, type SaveFile } from '../sim/save.ts';
 import { epitaph, scoreRun } from '../sim/score.ts';
@@ -121,7 +122,7 @@ class App {
     this.layout = buildLayout(root);
     this.profile = loadProfile(this.store);
     const initial = optionsFromUrl();
-    this.setup = { household: initial.household ?? ['count', 'wolfman', 'golem'], setting: initial.setting ?? 'manor', difficulty: initial.difficulty ?? 'standard', nights: initial.nightsToSurvive ?? 7, seed: initial.seed };
+    this.setup = { household: initial.household ?? ['count', 'wolfman', 'golem'], setting: initial.setting ?? 'manor', difficulty: initial.difficulty ?? 'standard', nights: OFFERED_RUNS.some((r) => RUN_LENGTHS[r] === initial.nightsToSurvive) ? initial.nightsToSurvive! : 7, seed: initial.seed };
     this.state = createGame(initial);
     this.draft = emptyDraft(this.state);
     if (location.hash.startsWith('#run=')) {

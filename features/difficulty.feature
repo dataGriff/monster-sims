@@ -1,6 +1,7 @@
 Feature: Difficulty and run length
   Three difficulties tune how fast the village forgets, how loud rumour is and
-  how bold the mob gets. Three run lengths, every one ending on a full moon.
+  how bold the mob gets. Three run lengths, every one ending on a full moon;
+  only those the greedy bot can win are offered (MM-53).
   Sandbox mode keeps the manor standing whatever happens.
 
   Scenario: The presets
@@ -26,7 +27,9 @@ Feature: Difficulty and run length
     And Suspicion is now 85
     And the log says "in this sandbox"
 
-  Scenario: The CLI exposes all three
-    When "--run long --difficulty harsh --sandbox" is parsed
-    Then nights is 28, difficulty is harsh and sandbox is on
+  Scenario: The CLI offers the winnable run lengths
+    When "--run standard --difficulty harsh --sandbox" is parsed
+    Then nights is 14, difficulty is harsh and sandbox is on
+    And "--run long" is refused, pointing at "--nights 28"
+    And "--nights 28" still plays a long run
     And "--difficulty brutal" is rejected

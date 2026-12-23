@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { measure, playOne, TRACKED } from '../src/sim/bots/harness.ts';
 import { STRATEGIES, type StrategyName } from '../src/sim/bots/strategies.ts';
 import { BANDS, CI_SEEDS, bandValue } from '../src/sim/bots/targets.ts';
+import { MIN_OFFERED_WIN, OFFERED_RUNS, RUN_LENGTHS } from '../src/sim/difficulty.ts';
 
 describe('Feature: Balance harness', () => {
   it('Scenario: Every strategy plays a whole run', () => {
@@ -23,6 +24,13 @@ describe('Feature: Balance harness', () => {
     expect(r.winRate).toBeLessThanOrEqual(1);
     expect(r.avgPeak).toBeGreaterThanOrEqual(r.avgFinal - 100);
     for (const k of [...TRACKED, 'sacked', 'promoted']) expect(r.fired, k).toHaveProperty(k);
+  });
+
+  it('Scenario: Only winnable run lengths are offered', { timeout: 120_000 }, () => {
+    for (const run of OFFERED_RUNS) {
+      const r = measure({ strategy: 'greedy', difficulty: 'standard', nights: RUN_LENGTHS[run], seeds: CI_SEEDS });
+      expect(r.winRate, `${run} (${RUN_LENGTHS[run]} nights)`).toBeGreaterThanOrEqual(MIN_OFFERED_WIN);
+    }
   });
 
   it('Scenario: Every target band holds', { timeout: 120_000 }, () => {

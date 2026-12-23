@@ -35,7 +35,7 @@ pnpm play --seed 42 --verbose                      # one plain-English line per 
 pnpm play --seed 42 --json                         # the raw Event[] log
 pnpm play --household count,mummy,invisible        # choose who lives here
 pnpm play --setting valley                         # the Welsh folklore village and household
-pnpm play --run long --difficulty harsh            # 28 nights, a village that talks louder
+pnpm play --run standard --difficulty harsh        # 14 nights, a village that talks louder
 pnpm play --sandbox                                # the mob never ends the run
 pnpm play --until 3 --save s.json; pnpm play --load s.json
 pnpm play --lang cy                                # Welsh, falling back to English line by line

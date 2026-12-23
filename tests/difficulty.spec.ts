@@ -39,8 +39,10 @@ describe('Feature: Difficulty and run length', () => {
     expectLogSays(game, 'in this sandbox');
   });
 
-  it('Scenario: The CLI exposes all three', () => {
-    expect(parseArgs(['--run', 'long', '--difficulty', 'harsh', '--sandbox'])).toMatchObject({ nights: 28, difficulty: 'harsh', sandbox: true });
+  it('Scenario: The CLI offers the winnable run lengths', () => {
+    expect(parseArgs(['--run', 'standard', '--difficulty', 'harsh', '--sandbox'])).toMatchObject({ nights: 14, difficulty: 'harsh', sandbox: true });
+    expect(() => parseArgs(['--run', 'long'])).toThrow(/not winnable yet; --nights 28/);
+    expect(parseArgs(['--nights', '28'])).toMatchObject({ nights: 28 });
     expect(() => parseArgs(['--difficulty', 'brutal'])).toThrow(/--difficulty/);
   });
 });

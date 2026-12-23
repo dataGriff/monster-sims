@@ -1,4 +1,4 @@
-import { DIFFICULTIES, RUN_LENGTHS, type RunLength } from '../sim/difficulty.ts';
+import { DIFFICULTIES, OFFERED_RUNS, RUN_LENGTHS, type RunLength } from '../sim/difficulty.ts';
 import { PLAYABLE } from '../sim/monsters.ts';
 import { TABLES, type Locale } from '../sim/i18n.ts';
 import type { Archetype, Difficulty, Setting } from '../sim/types.ts';
@@ -77,7 +77,10 @@ export function parseArgs(argv: readonly string[]): CliArgs {
       }
       case '--run': {
         const r = next();
-        if (!(r in RUN_LENGTHS)) throw new Error(`--run must be one of ${Object.keys(RUN_LENGTHS).join(', ')}`);
+        if (!OFFERED_RUNS.includes(r as RunLength)) {
+          const why = r in RUN_LENGTHS ? ` (the ${r} run is not winnable yet; --nights ${RUN_LENGTHS[r as RunLength]} still plays one)` : '';
+          throw new Error(`--run must be one of ${OFFERED_RUNS.join(', ')}${why}`);
+        }
         args.nights = RUN_LENGTHS[r as RunLength];
         break;
       }
@@ -122,7 +125,7 @@ Usage: pnpm play [--seed N] [--plan plan.json] [--nights N] [--until N] [--save 
   --plan FILE    JSON dusk schedule; see plans/example.json.
   --household L  Comma list of residents from: ${PLAYABLE.join(',')}.
   --nights N     Nights to survive (default 7).
-  --run R        short (7), standard (14) or long (28) nights.
+  --run R        short (7) or standard (14) nights.
   --difficulty D gentle, standard or harsh: tunes drift, rumour and the mob.
   --sandbox      The mob never ends the run.
   --no-stories   Turn off the scripted story events at dusk.

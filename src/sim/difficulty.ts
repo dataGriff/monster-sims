@@ -20,6 +20,15 @@ export const DIFFICULTIES: Record<Difficulty, Tuning> = {
 export const RUN_LENGTHS = { short: 7, standard: 14, long: 28 } as const;
 export type RunLength = keyof typeof RUN_LENGTHS;
 
+/**
+ * Run lengths the CLI and the browser offer. A length is offered only while
+ * the greedy bot wins at least MIN_OFFERED_WIN of standard runs at it; the
+ * balance spec enforces this. The long run returns once MM-53 makes it
+ * winnable (`--nights 28` still plays one).
+ */
+export const OFFERED_RUNS: readonly RunLength[] = ['short', 'standard'];
+export const MIN_OFFERED_WIN = 0.25;
+
 export function tuning(state: GameState): Tuning {
   return DIFFICULTIES[state.options.difficulty ?? 'standard'];
 }

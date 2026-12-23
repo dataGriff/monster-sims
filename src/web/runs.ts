@@ -7,6 +7,7 @@
 import { ACHIEVEMENTS, STARTING_RESIDENTS, UNLOCKS, achievementById, unlocked, type Unlock } from '../sim/achievements.ts';
 import { endingTitle } from '../sim/endings.ts';
 import { createArchetype, PLAYABLE } from '../sim/monsters.ts';
+import { OFFERED_RUNS, RUN_LENGTHS } from '../sim/difficulty.ts';
 import type { Score } from '../sim/score.ts';
 import type { Archetype, Difficulty, GameOptions, GameState, Setting } from '../sim/types.ts';
 import { button, chip, chips, eyebrow, panelTitle, select, toggle } from './kit/components.ts';
@@ -101,7 +102,7 @@ export function runsView(p: { setup: Setup; profile: Profile; slots: SlotInfo[];
         label: 'Nights',
         visibleLabel: true,
         value: String(s.nights),
-        options: [7, 14, 28].map((n) => ({ value: String(n), label: `${n} nights` })),
+        options: OFFERED_RUNS.map((r) => ({ value: String(RUN_LENGTHS[r]), label: `${RUN_LENGTHS[r]} nights` })),
         onChange: (v) => ((s.nights = Number(v)), cb.onChange()),
       }),
       button({ label: 'Start this run', primary: true, disabled: s.household.length === 0, onClick: cb.onStart }),

@@ -14,5 +14,9 @@ Feature: Balance harness
   Scenario: The report covers what matters
     Then a report gives the win rate, average peak and final Suspicion, the average losing night and how often every tracked system fired
 
+  Scenario: Only winnable run lengths are offered
+    Given the run lengths the CLI and the browser offer
+    Then the greedy bot wins at least 25% of standard runs at each
+
   Scenario: Every target band holds
     Then for every band in src/sim/bots/targets.ts the measured win rate on the CI sample lies inside it
