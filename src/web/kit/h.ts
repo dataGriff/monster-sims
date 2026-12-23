@@ -119,7 +119,7 @@ const INTERACTIVE = new Set(['button', 'select', 'textarea', 'a']);
 
 /** Every element a keyboard or screen-reader user can operate. */
 export function interactive(root: VNode): VNode[] {
-  return findAll(root, (n) => INTERACTIVE.has(n.tag) || (n.tag === 'input' && n.props['type'] !== 'hidden') || n.props['role'] === 'radiogroup' || n.props['role'] === 'meter');
+  return findAll(root, (n) => INTERACTIVE.has(n.tag) || (n.tag === 'input' && n.props['type'] !== 'hidden') || n.props['role'] === 'radiogroup' || n.props['role'] === 'meter' || n.props['role'] === 'dialog');
 }
 
 /** The accessible name, following the parts of the ARIA rules the kit uses. */

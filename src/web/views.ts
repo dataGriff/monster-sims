@@ -94,6 +94,8 @@ export interface Settings {
   forecast: boolean;
   /** MM-63: shade the stage by exposure. */
   exposure: boolean;
+  /** MM-62: the first-night tutorial has been finished or skipped. */
+  tutorialSeen: boolean;
 }
 
 export interface HeaderCallbacks {
@@ -101,6 +103,8 @@ export interface HeaderCallbacks {
   onChange: () => void;
   /** Wait for the next key and assign it to `name`. */
   onRemap: (name: keyof Keys) => void;
+  /** MM-62: play the first-night tutorial again. */
+  onTutorial?: () => void;
 }
 
 export function headerView(meta: string, s: Settings, cb: HeaderCallbacks): VNode {
@@ -147,6 +151,7 @@ export function headerView(meta: string, s: Settings, cb: HeaderCallbacks): VNod
         keyRow('run', 'Run night'),
         keyRow('skip', 'Skip animation'),
         keyRow('focusPlan', 'Focus plan'),
+        cb.onTutorial ? button({ label: 'Play the tutorial again', onClick: cb.onTutorial }) : null,
       ),
     ),
   );

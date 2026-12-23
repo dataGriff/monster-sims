@@ -5,6 +5,7 @@ import { createGame, runNight } from '../src/sim/loop.ts';
 import { DEFAULT_PLAN, planForNight } from '../src/sim/plan.ts';
 import { PLAYABLE } from '../src/sim/monsters.ts';
 import type { Archetype } from '../src/sim/types.ts';
+import { tutorialSteps, tutorialView } from '../src/web/tutorial.ts';
 import { accessibleName, findAll, fragment, h, hasClass, interactive, mount, render, textOf, type DocLike, type VNode } from '../src/web/kit/h.ts';
 import { ICONS, icon, type IconName } from '../src/web/kit/icons.ts';
 import { ACTION_KINDS, NEED_KEYS } from '../src/sim/types.ts';
@@ -20,7 +21,7 @@ function game() {
   return g;
 }
 
-const settings: Settings = { scale: 1, keys: { run: 'r', skip: ' ', focusPlan: 'p' }, grain: true, motion: true, theme: 'night', forecast: true, exposure: false };
+const settings: Settings = { scale: 1, keys: { run: 'r', skip: ' ', focusPlan: 'p' }, grain: true, motion: true, theme: 'night', forecast: true, exposure: false, tutorialSeen: true };
 
 function draftFor(g: ReturnType<typeof game>): Draft {
   const d: Draft = { night: {}, day: {}, build: [], choices: {} };
@@ -58,6 +59,7 @@ describe('Feature: Component kit', () => {
       ['hud', hudView(g)],
       ['plan', planView(g, draftFor(g), { onChange: noop, onRun: noop, onNewRun: noop })],
       ['bestiary', bestiaryView(new Set<Archetype>(['count']))],
+      ...tutorialSteps(g).map((_, i): [string, VNode] => [`tutorial ${i + 1}`, tutorialView(tutorialSteps(g), i, { onBack: noop, onNext: noop, onSkip: noop, onSetPlan: noop })]),
     ];
     const unnamed: string[] = [];
     for (const [name, root] of views) {

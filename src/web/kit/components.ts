@@ -164,6 +164,49 @@ export function button(p: ButtonProps): VNode {
   return h('button', { type: 'button', class: p.primary ? 'primary' : undefined, disabled: p.disabled, 'aria-label': p.ariaLabel, onClick: p.onClick }, p.label);
 }
 
+export interface CalloutProps {
+  id: string;
+  /** 1-based. */
+  step: number;
+  total: number;
+  title: string;
+  body: string;
+  /** Extra controls between the text and the step buttons (e.g. "set this plan for me"). */
+  extra?: VNode | null;
+  onBack?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  /** Why Next is not offered yet, shown instead (e.g. "Run the night to carry on"). */
+  waiting?: string;
+  onSkip: () => void;
+}
+
+/**
+ * MM-62: a tutorial callout. A non-modal dialog named by its heading and
+ * described by its text, so a screen reader announces both when focus lands
+ * on it; every control is a real button.
+ */
+export function callout(p: CalloutProps): VNode {
+  const titleId = `${p.id}-title`;
+  const bodyId = `${p.id}-body`;
+  return h(
+    'div',
+    { class: 'callout', id: p.id, role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': titleId, 'aria-describedby': bodyId },
+    eyebrow(`Your first night · ${p.step} of ${p.total}`),
+    h('h2', { id: titleId, tabindex: -1 }, p.title),
+    h('p', { id: bodyId }, p.body),
+    p.extra ?? null,
+    h(
+      'div',
+      { class: 'controls' },
+      p.onBack ? button({ label: 'Back', onClick: p.onBack }) : null,
+      p.onNext ? button({ label: p.nextLabel ?? 'Next', primary: true, onClick: p.onNext }) : h('span', { class: 'waiting', role: 'status' }, p.waiting ?? ''),
+      h('span', { class: 'spacer' }),
+      button({ label: 'Skip tutorial', onClick: p.onSkip }),
+    ),
+  );
+}
+
 export interface StoryCardProps {
   id: string;
   title: string;

@@ -77,7 +77,7 @@ export function buildLayout(root: HTMLElement): Layout {
 const DEFAULT_KEYS: Keys = { run: 'r', skip: ' ', focusPlan: 'p' };
 
 export function loadSettings(prefersReducedMotion = false, defaultThemeName: ThemeName = 'night'): Settings {
-  const base: Settings = { scale: 1, keys: { ...DEFAULT_KEYS }, grain: true, motion: !prefersReducedMotion, theme: defaultThemeName, forecast: true, exposure: false };
+  const base: Settings = { scale: 1, keys: { ...DEFAULT_KEYS }, grain: true, motion: !prefersReducedMotion, theme: defaultThemeName, forecast: true, exposure: false, tutorialSeen: false };
   try {
     const raw = localStorage.getItem('monster-manor.settings');
     if (raw) {
@@ -90,6 +90,7 @@ export function loadSettings(prefersReducedMotion = false, defaultThemeName: The
         theme: parsed.theme && parsed.theme in THEME_LABELS ? parsed.theme : base.theme,
         forecast: parsed.forecast ?? base.forecast,
         exposure: parsed.exposure ?? base.exposure,
+        tutorialSeen: parsed.tutorialSeen ?? base.tutorialSeen,
       };
     }
   } catch {

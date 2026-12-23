@@ -9,7 +9,7 @@ Feature: Component kit
 
   Scenario: Every control has an accessible name
     Given seed 42 after one night with the Wolf Man able to act by day
-    Then every button, input, select, radio group and meter in the header, HUD, plan and bestiary has a non-empty accessible name
+    Then every button, input, select, radio group, meter and dialog in the header, HUD, plan, bestiary and tutorial callouts has a non-empty accessible name
 
   Scenario: Meters report their values
     Then the Suspicion gauge reports the village's Suspicion

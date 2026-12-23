@@ -67,6 +67,12 @@ what they are doing. Around it sit the HUD, the dusk plan with live risk
 notes and tonight's story, the build catalogue, the night diary and a
 field-guide bestiary that fills in as you meet each monster.
 
+On a first visit a short tutorial (`src/web/tutorial.ts`) plays the first
+night with you on a fixed seed: callouts beside the real controls explain
+the HUD, Suspicion and its thresholds, household anger and a resident's
+field note, build the first plan with you, wait for the night and read the
+diary back. `Escape` or *Skip tutorial* ends it; *Settings* plays it again.
+
 Keys: `R` runs the night, `space` skips the animation, `P` focuses the plan;
 all three are remappable under *Settings*, along with text size, film grain
 and vignette, and animation (off by default when the system asks for reduced
@@ -383,6 +389,7 @@ src/cli/            text-mode runner, telemetry, i18n report
 src/web/            browser client
   viewmodel.ts      pure state → view mapping (sprites, HUD, risk hints)
   choreo.ts         a night's events as staged beats and keyframes
+  tutorial.ts       the first-night tutorial steps
   profile.ts        local history, bests, achievements, autosave and slots
   runs.ts           new-run setup, daily, saves, records, score, replay views
   render.ts         the stage: composes the art into one frame, returns hit boxes

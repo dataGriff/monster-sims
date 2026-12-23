@@ -35,6 +35,7 @@ import {
   type Settings,
 } from './ui.ts';
 import { accentFor, daylight, moonPhase, spriteStates, type Sprite } from './viewmodel.ts';
+import { TUTORIAL_OPTIONS, TUTORIAL_PLAN, shouldAutoStart, tutorialSteps, tutorialView } from './tutorial.ts';
 import { choreograph, frameAt, keyframes, stageStart, stagedScene, type Beat, type Keyframe } from './choreo.ts';
 
 type Phase = 'dusk' | 'night' | 'day';
@@ -116,6 +117,9 @@ class App {
   daily: string | undefined;
   /** On harsh, the night an undo was last used (one per night). */
   undoNight = -1;
+  /** MM-62: the step of the first-night tutorial on screen, if one is running. */
+  tutorial: { index: number } | null = null;
+  tutorialLayer: HTMLElement = document.createElement('div');
 
   constructor(root: HTMLElement) {
     this.keyart = new URLSearchParams(location.search).get('keyart') === '1';
@@ -134,8 +138,14 @@ class App {
       this.pending = resumable(this.store)?.state ?? null;
     }
     this.noise = this.makeNoise();
+    this.tutorialLayer.className = 'tutorial-layer';
+    document.body.append(this.tutorialLayer);
+    const autoTutorial =
+      !this.keyart && !new URLSearchParams(location.search).has('seed') && shouldAutoStart({ tutorialSeen: this.settings.tutorialSeen, runsPlayed: this.profile.runs.length, resumable: this.pending !== null, linked: this.replay !== null });
     this.applySettings();
+    if (autoTutorial) this.startTutorial();
     this.renderAll();
+    window.addEventListener('resize', () => this.placeTutorial());
     this.showCard({ title: 'Monster Manor', subtitle: 'a household of monsters · a village that watches' }, this.keyart ? Infinity : MOTION.titleHold);
     if (this.keyart) document.body.classList.add('keyart');
     window.addEventListener('keydown', (ev) => this.onKey(ev));
@@ -192,6 +202,7 @@ class App {
         this.applySettings();
         this.renderAll();
       },
+      onTutorial: () => this.startTutorial(),
       onRemap: (name) => {
         const handler = (ev: KeyboardEvent) => {
           ev.preventDefault();
@@ -276,6 +287,7 @@ class App {
     const notes = new Map<Archetype, string>();
     for (const u of UNLOCKS) if (u.kind === 'resident' && !open.residents.has(u.archetype)) notes.set(u.archetype, lockedBy(u));
     renderBestiary(this.layout.bestiary, s, this.met, notes);
+    this.renderTutorial();
   }
 
   showCard(card: Omit<CardState, 'start' | 'hold'>, hold: number): void {
@@ -371,6 +383,84 @@ class App {
     this.undoNight = back.night;
     autosave(this.store, back, new Date().toISOString());
     this.showCard({ title: `Night ${back.night + 1}`, subtitle: 'the last night is undone' }, MOTION.newRunHold);
+  }
+
+  /* ---------- MM-62: the first-night tutorial ---------- */
+
+  startTutorial(): void {
+    this.replay = null;
+    this.startRun({ ...TUTORIAL_OPTIONS });
+    this.tutorial = { index: 0 };
+    this.renderAll();
+    this.focusTutorial();
+  }
+
+  endTutorial(): void {
+    this.tutorial = null;
+    this.settings.tutorialSeen = true;
+    this.applySettings();
+    for (const el of document.querySelectorAll('.tutorial-target')) el.classList.remove('tutorial-target');
+    this.tutorialLayer.replaceChildren();
+    this.renderAll();
+  }
+
+  tutorialGo(delta: number): void {
+    if (!this.tutorial) return;
+    const steps = tutorialSteps(this.state);
+    const next = this.tutorial.index + delta;
+    if (next >= steps.length) return this.endTutorial();
+    this.tutorial.index = Math.max(0, next);
+    this.renderAll();
+    this.focusTutorial();
+  }
+
+  renderTutorial(): void {
+    const tut = this.tutorial;
+    if (!tut) return;
+    const steps = tutorialSteps(this.state);
+    mount(
+      this.tutorialLayer,
+      tutorialView(steps, tut.index, {
+        onBack: () => this.tutorialGo(-1),
+        onNext: () => this.tutorialGo(1),
+        onSkip: () => this.endTutorial(),
+        onSetPlan: () => {
+          Object.assign(this.draft.night, TUTORIAL_PLAN);
+          this.renderAll();
+        },
+      }),
+    );
+    this.placeTutorial();
+  }
+
+  /** Put the callout beside its target and mark the target. */
+  placeTutorial(): void {
+    const tut = this.tutorial;
+    const box = this.tutorialLayer.firstElementChild as HTMLElement | null;
+    if (!tut || !box) return;
+    const step = tutorialSteps(this.state)[tut.index]!;
+    const target = document.querySelector<HTMLElement>(step.target) ?? this.layout.plan;
+    for (const el of document.querySelectorAll('.tutorial-target')) if (el !== target) el.classList.remove('tutorial-target');
+    target.classList.add('tutorial-target');
+    const r = target.getBoundingClientRect();
+    const w = Math.min(360, window.innerWidth - 24);
+    const roomRight = window.innerWidth - r.right > w + 24;
+    const left = roomRight ? r.right + 12 : Math.max(12, Math.min(window.innerWidth - w - 12, r.left));
+    const top = roomRight ? r.top : r.bottom + 12;
+    this.tutorialLayer.style.width = `${w}px`;
+    this.tutorialLayer.style.left = `${left + window.scrollX}px`;
+    this.tutorialLayer.style.top = `${top + window.scrollY}px`;
+  }
+
+  focusTutorial(): void {
+    const tut = this.tutorial;
+    if (!tut) return;
+    const step = tutorialSteps(this.state)[tut.index]!;
+    document.querySelector<HTMLElement>(step.target)?.scrollIntoView({ block: 'center', behavior: this.settings.motion ? 'smooth' : 'auto' });
+    window.setTimeout(() => {
+      this.placeTutorial();
+      this.tutorialLayer.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    }, this.settings.motion ? 350 : 0);
   }
 
   /** MM-59: open the run in the URL fragment as a replay; a bad link is dropped. */
@@ -470,6 +560,11 @@ class App {
       autosave(this.store, this.state, now);
     }
     this.renderAll();
+    if (this.tutorial) {
+      // the tutorial waits on the night: once it has run, read the diary
+      const runAt = tutorialSteps(this.state).findIndex((x) => x.kind === 'run');
+      if (this.tutorial.index <= runAt) this.tutorialGo(runAt + 1 - this.tutorial.index);
+    }
     if (this.replay?.playing) this.timer = window.setTimeout(() => ((this.timer = null), this.replayStep()), motion('revealDelay', this.settings.motion) * 4);
   }
 
@@ -479,7 +574,10 @@ class App {
       if (!(target instanceof HTMLInputElement && target.type === 'radio')) return;
     }
     const k = ev.key.toLowerCase();
-    if (k === this.settings.keys.run) {
+    if (k === 'escape' && this.tutorial) {
+      ev.preventDefault();
+      this.endTutorial();
+    } else if (k === this.settings.keys.run) {
       ev.preventDefault();
       this.runNight();
     } else if (k === this.settings.keys.skip) {
