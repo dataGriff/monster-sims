@@ -20,7 +20,7 @@ function game() {
   return g;
 }
 
-const settings: Settings = { scale: 1, keys: { run: 'r', skip: ' ', focusPlan: 'p' }, grain: true, motion: true, theme: 'night' };
+const settings: Settings = { scale: 1, keys: { run: 'r', skip: ' ', focusPlan: 'p' }, grain: true, motion: true, theme: 'night', forecast: true, exposure: false };
 
 function draftFor(g: ReturnType<typeof game>): Draft {
   const d: Draft = { night: {}, day: {}, build: [], choices: {} };

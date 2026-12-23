@@ -6,6 +6,7 @@
 import type { ActionKind, Archetype, Event, GameState, NightPlan } from '../sim/types.ts';
 import { THEME_LABELS, type ThemeName } from './design/tokens.ts';
 import { mount } from './kit/h.ts';
+import type { Forecast } from '../sim/forecast.ts';
 import { bestiaryView, diaryView, headerView, hudView, planView, type Draft, type HeaderCallbacks, type Keys, type PlanCallbacks, type Settings } from './views.ts';
 
 export { ACTION_LABELS, previewStory } from './views.ts';
@@ -75,7 +76,7 @@ export function buildLayout(root: HTMLElement): Layout {
 const DEFAULT_KEYS: Keys = { run: 'r', skip: ' ', focusPlan: 'p' };
 
 export function loadSettings(prefersReducedMotion = false, defaultThemeName: ThemeName = 'night'): Settings {
-  const base: Settings = { scale: 1, keys: { ...DEFAULT_KEYS }, grain: true, motion: !prefersReducedMotion, theme: defaultThemeName };
+  const base: Settings = { scale: 1, keys: { ...DEFAULT_KEYS }, grain: true, motion: !prefersReducedMotion, theme: defaultThemeName, forecast: true, exposure: false };
   try {
     const raw = localStorage.getItem('monster-manor.settings');
     if (raw) {
@@ -86,6 +87,8 @@ export function loadSettings(prefersReducedMotion = false, defaultThemeName: The
         grain: parsed.grain ?? base.grain,
         motion: parsed.motion ?? base.motion,
         theme: parsed.theme && parsed.theme in THEME_LABELS ? parsed.theme : base.theme,
+        forecast: parsed.forecast ?? base.forecast,
+        exposure: parsed.exposure ?? base.exposure,
       };
     }
   } catch {
@@ -146,8 +149,8 @@ export function renderHud(target: HTMLElement, state: GameState): void {
   mount(target, hudView(state));
 }
 
-export function renderPlan(target: HTMLElement, state: GameState, draft: Draft, cb: PlanCallbacks): void {
-  mount(target, planView(state, draft, cb));
+export function renderPlan(target: HTMLElement, state: GameState, draft: Draft, cb: PlanCallbacks, forecast: Forecast | null = null): void {
+  mount(target, planView(state, draft, cb, { forecast }));
 }
 
 export function renderTicker(target: HTMLElement, events: readonly Event[], reveal: number, accents: ReadonlyMap<string, string> = new Map()): void {
@@ -157,5 +160,5 @@ export function renderTicker(target: HTMLElement, events: readonly Event[], reve
 
 export function renderBestiary(target: HTMLElement, state: GameState, met: Set<Archetype>): void {
   recordMet(state, met);
-  mount(target, bestiaryView(met));
+  mount(target, bestiaryView(met, state.house.furniture.filter((f) => f.artefact).map((f) => f.name)));
 }

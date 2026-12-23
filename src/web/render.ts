@@ -47,6 +47,8 @@ export interface Scene {
   mobGathering: boolean;
   hunterPresent: boolean;
   card?: Card;
+  /** MM-63: shade rooms by exposure and ring the room the hunter or mob would pick tonight. */
+  overlay?: { target: RoomId | null };
 }
 
 export interface RenderOptions {
@@ -436,6 +438,33 @@ function drawRoom(x: Ctx2, room: SceneRoom, items: readonly Furniture[], sprites
 }
 
 /** Section labels: room names lettered on the cut floor slab beneath each room, like an architect's section. */
+/** MM-63: each room washed in alarm by its exposure, the likeliest target ringed. */
+function drawExposureOverlay(c: Ctx, P: Projector, rooms: readonly SceneRoom[], target: RoomId | null): void {
+  c.save();
+  c.font = `600 8px ${TITLE_FONT}`;
+  c.textAlign = 'right';
+  c.textBaseline = 'middle';
+  for (const room of rooms) {
+    const b = ROOM_BOXES[room.id];
+    const back = [P(b.x0, DEPTH, b.z0), P(b.x1, DEPTH, b.z0), P(b.x1, DEPTH, b.z1), P(b.x0, DEPTH, b.z1)];
+    quad(c, back, withAlpha(ALARM, 0.08 + (room.exposure / 100) * 0.5));
+    const at = P(b.x1 - 0.4, 0, b.z0 - 0.3);
+    c.fillStyle = BONE;
+    c.fillText(`exposure ${room.exposure}`, at.x, at.y + 0.5);
+    if (room.id === target) {
+      c.strokeStyle = ALARM;
+      c.lineWidth = 2;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      back.forEach((pt, i) => (i === 0 ? c.moveTo(pt.x, pt.y) : c.lineTo(pt.x, pt.y)));
+      c.closePath();
+      c.stroke();
+      c.setLineDash([]);
+    }
+  }
+  c.restore();
+}
+
 function drawLabels(c: Ctx, P: Projector, rooms: readonly SceneRoom[], night: boolean): void {
   c.save();
   c.font = `600 8px ${TITLE_FONT}`;
@@ -654,6 +683,7 @@ export function drawScene(c: Ctx, scene: Scene, frame: number, opts: RenderOptio
   poche(c, [P(-WALL, 0, -7.6), P(0, 0, -7.6), P(0, 0, 17), P(-WALL, 0, 17)]);
   poche(c, [P(HOUSE_WIDTH, 0, -7.6), P(HOUSE_WIDTH + WALL, 0, -7.6), P(HOUSE_WIDTH + WALL, 0, 17.2), P(HOUSE_WIDTH, 0, 17.2)]);
   drawLabels(c, P, scene.rooms, night);
+  if (scene.overlay) drawExposureOverlay(c, P, scene.rooms, scene.overlay.target);
 
   // outside: gate, defences, people on the lane
   const o: DrawOpts = { t: frame, night, dim: 0, motion, active: scene.defences.drawbridge };

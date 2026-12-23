@@ -30,6 +30,8 @@ export interface MeterProps {
   /** Visually distinguishes meters where high is bad (anger). */
   inverted?: boolean;
   icon?: VNode;
+  /** Accessible name when the visible label is abbreviated. */
+  ariaLabel?: string;
 }
 
 /** A labelled bar: label, track, value. Used for needs and household anger. */
@@ -42,7 +44,7 @@ export function meter(p: MeterProps): VNode {
     h('span', { class: 'need-label' }, p.icon ?? null, p.label),
     h(
       'div',
-      { class: 'track', role: 'meter', 'aria-label': p.label, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-valuenow': p.value },
+      { class: 'track', role: 'meter', 'aria-label': p.ariaLabel ?? p.label, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-valuenow': p.value },
       h('div', { class: `fill ${p.tone ?? 'calm'}${p.inverted ? ' inverted' : ''}`, style: { width: `${pct}%` } }),
     ),
     h('span', { class: 'need-value' }, String(p.value)),

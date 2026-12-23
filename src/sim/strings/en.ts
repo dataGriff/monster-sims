@@ -147,7 +147,7 @@ export const en: Record<string, string> = {
   'quirks.relationship.2': '{who} now keeps the manor\'s secrets (Suspicion {CONFIDANT_SUSPICION}).',
   'quirks.relationship.3': '{who} is {name}\'s thrall now and runs errands for the manor.',
   'quirks.turned.1': '{who} did not go home. {fledgling} has moved into the crypt and the neighbours have noticed (Suspicion +{TURNED_SUSPICION}).',
-  'quirks.curse.1': '{name} {how} the {artefact}. A dry wind went through the house and {name} has felt wrong ever since (comfort {comfort}, hygiene {hygiene}, anger +{anger}).',
+  'quirks.curse.1': '{name} {how} the {artefact} and is now cursed. A dry wind went through the house and {name} has felt wrong ever since (comfort {comfort}, hygiene {hygiene}, anger +{anger}).',
   'quirks.undying.1': 'Energy is always full and there is no bladder to speak of.',
   'quirks.unravelling.1': 'Comfort drops as the bandages unravel; only a night in the sarcophagus rewraps them.',
   'quirks.unravelling.2': '{name} lay in the {bed} and was rewrapped by morning (comfort +{comfort}).',

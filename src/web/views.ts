@@ -4,12 +4,13 @@
  */
 import { BALANCE } from '../sim/balance.ts';
 import { CATALOGUE } from '../sim/build.ts';
+import type { Forecast } from '../sim/forecast.ts';
 import { roomExposure } from '../sim/house.ts';
 import { TARGET_KIND } from '../sim/targets.ts';
 import { createArchetype, PLAYABLE } from '../sim/monsters.ts';
 import { getQuirk } from '../sim/quirks.ts';
 import { pendingStory, type Story } from '../sim/stories.ts';
-import { ACTION_KINDS, type ActionKind, type Archetype, type Event as SimEvent, type GameState } from '../sim/types.ts';
+import { ACTION_KINDS, type ActionKind, type Archetype, type Event as SimEvent, type GameState, type Monster } from '../sim/types.ts';
 import { THRESHOLDS } from '../sim/village.ts';
 import { PLATES, romanNumeral } from './art/bestiary.ts';
 import { BONE, onAccent } from './art/palette.ts';
@@ -81,6 +82,10 @@ export interface Settings {
   grain: boolean;
   motion: boolean;
   theme: ThemeName;
+  /** MM-55: show the night forecast while planning. */
+  forecast: boolean;
+  /** MM-63: shade the stage by exposure. */
+  exposure: boolean;
 }
 
 export interface HeaderCallbacks {
@@ -129,6 +134,8 @@ export function headerView(meta: string, s: Settings, cb: HeaderCallbacks): VNod
         }),
         toggle('setting-grain', 'Film grain and vignette', s.grain, (on) => ((s.grain = on), cb.onChange())),
         toggle('setting-motion', 'Animation', s.motion, (on) => ((s.motion = on), cb.onChange())),
+        toggle('setting-forecast', 'Night forecast while planning', s.forecast, (on) => ((s.forecast = on), cb.onChange())),
+        toggle('setting-exposure', 'Show room exposure on the stage', s.exposure, (on) => ((s.exposure = on), cb.onChange())),
         keyRow('run', 'Run night'),
         keyRow('skip', 'Skip animation'),
         keyRow('focusPlan', 'Focus plan'),
@@ -193,6 +200,7 @@ export function hudView(state: GameState): VNode {
         'article',
         { class: 'resident', style: { '--accent': m.accent }, 'data-resident': m.id },
         h('header', null, portrait(archetype, m.accent, 44, 'stage'), h('div', null, h('h3', null, m.name), h('p', { class: 'job' }, m.job))),
+        jobLine(state.monsters.find((x) => x.id === m.id)),
         h(
           'div',
           { class: 'needs' },
@@ -200,6 +208,85 @@ export function hudView(state: GameState): VNode {
         ),
       );
     }),
+    villageView(state),
+  );
+}
+
+/** MM-63: a resident's standing at work: level, streak towards promotion, and the employer's heat. */
+function jobLine(monster: Monster | undefined): VNode | null {
+  if (!monster) return null;
+  const job = monster.coverJob;
+  if (!job.employed) return h('p', { class: 'work bad', 'data-heat': 'sacked' }, 'Sacked: no shifts to be had.');
+  const warn = job.heat >= 50;
+  return h(
+    'p',
+    { class: `work${warn ? ' warn' : ''}`, 'data-heat': String(job.heat) },
+    `Level ${job.level} · ${job.streak} good shift${job.streak === 1 ? '' : 's'} running · heat ${job.heat}`,
+    warn ? h('strong', null, ' · the employer is asking questions') : null,
+  );
+}
+
+/* ---------- village (MM-63) ---------- */
+
+const STAGE_TONE: Record<string, 'good' | 'warn' | 'bad' | ''> = { stranger: '', friend: 'good', confidant: 'good', thrall: 'good', turned: 'good' };
+
+export function villageView(state: GameState): VNode {
+  const v = state.village;
+  const names = new Map(v.townies.map((t) => [t.id, t.name]));
+  return h(
+    'section',
+    { class: 'village', 'aria-label': 'The village' },
+    ...panelTitle('The village', `${v.townies.filter((t) => t.role === 'villager').length} neighbours${v.hunterPresent ? ', and a hunter at the inn' : ''}`),
+    h(
+      'ul',
+      { class: 'townies' },
+      v.townies.map((t) =>
+        h(
+          'li',
+          { class: `townie${t.role === 'hunter' ? ' hunter' : ''}${t.outspoken ? ' outspoken' : ''}`, 'data-townie': t.id },
+          h(
+            'div',
+            { class: 'who' },
+            h('strong', null, t.name.replace(/^the /, '')),
+            h('span', { class: 'meta' }, `${t.name.replace(/^the /, '') === t.job ? '' : `${t.job} · `}out by ${t.abroad}`),
+            h('span', { class: `standing ${STAGE_TONE[t.relationship] ?? ''}` }, t.role === 'hunter' ? 'the hunter' : t.outspoken ? `${t.relationship}, outspoken` : t.relationship),
+          ),
+          meter({ label: 'aware', ariaLabel: `${t.name}: awareness`, value: t.awareness, tone: t.awareness >= 50 ? 'alarm' : t.awareness >= 25 ? 'warn' : 'calm', critical: t.outspoken }),
+          t.neighbours.length > 0 ? h('p', { class: 'fence' }, `Fence: ${t.neighbours.map((n) => (names.get(n) ?? n).replace(/^the /, '')).join(', ')}`) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+/* ---------- forecast (MM-55) ---------- */
+
+const pctText = (x: number) => `${Math.round(x * 100)}%`;
+
+export function forecastView(f: Forecast, monsters: readonly Monster[]): VNode {
+  const range = f.suspicion.low === f.suspicion.high ? `${f.suspicion.likely}` : `${f.suspicion.low}–${f.suspicion.high}`;
+  const risks: [string, number][] = [
+    ['the mob', f.chance.mob],
+    ['the hunter arriving', f.chance.hunter],
+    ['a failed shift', f.chance.failedShift],
+    ['something broken', f.chance.breakage],
+    ['someone moving out', f.chance.moveOut],
+    ['losing the manor', f.chance.lost],
+  ];
+  const named = new Map(monsters.map((m) => [m.id, m.name]));
+  const critical = Object.entries(f.critical).map(([id, keys]) => `${named.get(id) ?? id}: ${keys.join(', ')}`);
+  return h(
+    'aside',
+    { class: 'forecast', 'aria-label': 'Forecast', 'aria-live': 'polite' },
+    h('h4', null, `Forecast${f.coarse ? ' (rough, on harsh)' : ''}`),
+    h('p', { class: 'range' }, `By dawn Suspicion is likely ${f.suspicion.likely}`, h('span', { class: 'spread' }, ` (${range} in ${f.samples} tries)`)),
+    h(
+      'ul',
+      { class: 'risks' },
+      risks.filter(([, p]) => p > 0).map(([what, p]) => h('li', { class: p >= 0.5 ? 'bad' : p >= 0.2 ? 'warn' : '' }, `${pctText(p)} ${what}`)),
+    ),
+    critical.length > 0 ? h('p', { class: 'critical' }, `Going critical: ${critical.join('; ')}`) : null,
+    h('p', { class: 'note' }, 'A forecast, not a promise: the night is still a roll of the dice.'),
   );
 }
 
@@ -211,7 +298,7 @@ export interface PlanCallbacks {
   onNewRun: (seed: number) => void;
 }
 
-export function planView(state: GameState, draft: Draft, cb: PlanCallbacks): VNode {
+export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts: { forecast?: Forecast | null } = {}): VNode {
   const ended = state.status !== 'running';
   const rows = ended
     ? []
@@ -268,6 +355,7 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks): VNo
     { class: 'plan-main' },
     ...panelTitle(ended ? 'Curtain' : 'At dusk', ended ? (state.status === 'won' ? 'The household survived.' : 'The manor has fallen.') : `The plan for night ${state.night + 1}`),
     rows,
+    !ended && opts.forecast ? forecastView(opts.forecast, state.monsters) : null,
     story
       ? storyCard({
           id: story.id,
@@ -343,7 +431,7 @@ export function diaryView(events: readonly SimEvent[], reveal: number, accents: 
 
 /* ---------- bestiary ---------- */
 
-export function bestiaryView(met: ReadonlySet<Archetype>): VNode {
+export function bestiaryView(met: ReadonlySet<Archetype>, artefacts: readonly string[] = []): VNode {
   return fragment(
     h('header', { class: 'guide-head' }, eyebrow('A field guide to'), h('h2', null, 'The Household Monsters of the Valley'), h('p', { class: 'guide-count' }, `${met.size} of ${PLAYABLE.length} plates observed`)),
     h(
@@ -365,6 +453,7 @@ export function bestiaryView(met: ReadonlySet<Archetype>): VNode {
             ['Habitat', m.bedroom === 'roof' ? 'the roof' : `the ${m.bedroom}`],
             ['By cover', m.coverJob.title],
             ['By day', m.daylightActive ? 'abroad' : 'asleep'],
+            ...(a === 'mummy' ? [['Artefacts', artefacts.length > 0 ? artefacts.join(', ') : 'none in the house yet'] as [string, string]] : []),
           ],
           habits: m.quirks.map((q) => getQuirk(q).description),
           note: copy.note,

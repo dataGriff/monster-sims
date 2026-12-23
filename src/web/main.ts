@@ -1,5 +1,6 @@
 /** Web client entry: wires the sim to the stage, HUD, plan, diary and bestiary. */
-import { roomExposure } from '../sim/house.ts';
+import { forecast } from '../sim/forecast.ts';
+import { mostExposedRoom, roomExposure } from '../sim/house.ts';
 import { setLocale, type Locale } from '../sim/i18n.ts';
 import { createGame, runNight } from '../sim/loop.ts';
 import { PLAYABLE, VALLEY_HOUSEHOLD } from '../sim/monsters.ts';
@@ -157,11 +158,18 @@ class App {
       },
     });
     renderHud(hud, s);
-    renderPlan(plan, s, this.draft, {
-      onChange: () => this.renderAll(),
-      onRun: () => this.runNight(),
-      onNewRun: (seed) => this.newRun(seed),
-    });
+    const showForecast = this.settings.forecast && s.status === 'running' && this.phase === 'dusk' && this.timer === null;
+    renderPlan(
+      plan,
+      s,
+      this.draft,
+      {
+        onChange: () => this.renderAll(),
+        onRun: () => this.runNight(),
+        onNewRun: (seed) => this.newRun(seed),
+      },
+      showForecast ? forecast(s, draftToPlan(this.draft)) : null,
+    );
     renderTicker(this.layout.ticker, this.shown, this.reveal, this.accents());
     renderBestiary(this.layout.bestiary, s, this.met);
   }
@@ -297,6 +305,7 @@ class App {
       seed: s.options.seed,
       valley: s.options.setting === 'valley',
       rooms: s.house.rooms.map((r) => ({ id: r.id, name: r.name, lit: r.lit && this.phase === 'night', exposure: roomExposure(s.house, r.id), secretPassage: r.secretPassage, windows: r.windows })),
+      ...(this.settings.exposure ? { overlay: { target: mostExposedRoom(s.house).id } } : {}),
       furniture: s.house.furniture,
       sprites: spriteStates(s, this.phase),
       lightningRod: s.house.lightningRod,

@@ -221,6 +221,21 @@ friend; a confidant gives willingly), repair mends that item first, and lying
 low in a room draws its curtains so its exposure is 0 for the night. In the
 browser each tile that can be aimed gets an "aimed at" picker.
 
+### Forecast and what the village knows
+
+While you plan, a forecast plays your drafted night fifty times on copies of
+the game (never touching the real one) and shows the likely Suspicion at dawn
+with its spread, the chance of the mob, the hunter, a failed shift, a
+breakage, a move-out or losing, and which needs are going critical. On harsh
+it is rounded to tens. It can be turned off in Settings.
+
+The HUD now shows each resident's work (level, run of good shifts and the
+employer's heat) and a village panel listing every townie with their hours,
+awareness, stage and fence neighbours. A Settings toggle washes each room of
+the stage by its exposure and rings the room the hunter or mob would pick.
+The Mummy's field-guide plate lists the artefacts in the house, and the
+diary says when someone is cursed.
+
 ### Upkeep and long runs
 
 Wages buy upgrades that slow decay for everyone: a cold pantry (hunger),

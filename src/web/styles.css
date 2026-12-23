@@ -413,3 +413,28 @@ body.keyart .caption { display: none; }
   .sg-stages { grid-template-columns: 1fr; }
   .sg-type li, .sg-space li, .sg-motion li { grid-template-columns: 1fr; }
 }
+
+/* MM-55 forecast */
+.forecast { border: 1px solid var(--rule-strong); background: var(--sunken); padding: var(--space-8) var(--space-10); margin: var(--space-8) 0; }
+.forecast h4 { margin: 0 0 var(--space-4); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.forecast .range { margin: 0; font-size: var(--text-base); }
+.forecast .spread { color: var(--text-muted); font-size: var(--text-sm); }
+.forecast .risks { list-style: none; padding: 0; margin: var(--space-4) 0; display: flex; gap: var(--space-8); flex-wrap: wrap; font-size: var(--text-sm); }
+.forecast .risks .warn { color: var(--warn-text); }
+.forecast .risks .bad { color: var(--alarm-text); }
+.forecast .critical { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--alarm-text); }
+.forecast .note { margin: var(--space-4) 0 0; font-size: var(--text-2xs); color: var(--text-muted); }
+
+/* MM-63 village and work */
+.work { margin: var(--space-2) 0 var(--space-4); font-size: var(--text-2xs); color: var(--text-muted); }
+.work.warn, .work.warn strong { color: var(--warn-text); }
+.work.bad { color: var(--alarm-text); }
+.village { margin-top: var(--space-16); }
+.townies { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+.townie { border-top: 1px solid var(--rule); padding-top: var(--space-4); display: grid; gap: var(--space-1); }
+.townie .who { display: flex; align-items: baseline; gap: var(--space-6); font-size: var(--text-sm); }
+.townie .standing { margin-left: auto; font-size: var(--text-2xs); color: var(--text-muted); }
+.townie .standing.good { color: var(--calm); }
+.townie .need-label { white-space: nowrap; }
+.townie .meta, .townie .fence { color: var(--text-muted); font-size: var(--text-2xs); margin: 0; }
+.townie.hunter strong, .townie.outspoken strong { color: var(--warn-text); }
