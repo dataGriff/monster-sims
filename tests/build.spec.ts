@@ -20,8 +20,8 @@ import {
 describe('Feature: Basic build mode', () => {
   it('Scenario: The catalogue and the purse', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
-    expect(CATALOGUE).toHaveLength(15);
-    for (const id of ['coffin', 'slab', 'sarcophagus', 'tub', 'lightningRod']) {
+    expect(CATALOGUE).toHaveLength(21);
+    for (const id of ['coffin', 'slab', 'sarcophagus', 'tub', 'lightningRod', 'pantry', 'bathhouse', 'gamesRoom', 'featherBeds', 'privy', 'charity']) {
       expect(CATALOGUE.some((i) => i.id === id)).toBe(true);
     }
     expect(game.house.coin).toBe(20);

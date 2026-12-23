@@ -18,7 +18,7 @@ describe('Feature: The Bride', () => {
     expect(need(game, 'bride', 'fun')).toBe(90);
     dawn(game);
     day(game);
-    expect(suspicionAtEndOfNight(game)).toBe(36);
+    expect(suspicionAtEndOfNight(game)).toBe(34);
   });
 
   it('Scenario: Without the lightning rod she does not recharge', () => {

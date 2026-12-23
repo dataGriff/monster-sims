@@ -14,6 +14,9 @@ import {
 import type { Action, Monster, NeedKey, QuirkId, Townie } from './types.ts';
 import { t as tr } from './i18n.ts';
 
+/** What the Wolf Man's hygiene and comfort fall to under a full moon. */
+export const FULL_MOON_LEFT = 10;
+
 /** What an action did; quirks may rewrite `text` before it is logged. */
 export interface ActionOutcome {
   text: string;
@@ -141,8 +144,9 @@ const QUIRKS: Partial<Record<QuirkId, Quirk>> = {
       tr('quirks.fullMoon.1'),
     onDusk: (ctx, monster) => {
       if (!isFullMoon(ctx.state.night)) return;
-      monster.needs.hygiene = 0;
-      monster.needs.comfort = 0;
+      // Wakes in the woods, filthy and sore (MM-53: not quite to zero, so a long run can recover).
+      monster.needs.hygiene = Math.min(monster.needs.hygiene, FULL_MOON_LEFT);
+      monster.needs.comfort = Math.min(monster.needs.comfort, FULL_MOON_LEFT);
       monster.needs.fun = 100;
       emit(ctx, 'fullMoonRises', tr('quirks.fullMoonRises.1', { name: monster.name }), {
         monsterId: monster.id,

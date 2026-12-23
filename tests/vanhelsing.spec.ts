@@ -26,7 +26,7 @@ describe('Feature: Van Helsing', () => {
     const game = aNewGame({ seed: 42, suspicion: 70 });
     fullNight(game, IDLE);
     expectLogSays(game, 'snooped around the parlour');
-    expect(suspicionAtEndOfNight(game)).toBe(78);
+    expect(suspicionAtEndOfNight(game)).toBe(76);
     fullNight(game, plan({ count: 'lieLow' }));
     expectLogSays(game, 'found the curtains drawn');
   });
@@ -45,7 +45,7 @@ describe('Feature: Van Helsing', () => {
     const game = withHunter(aNewGame({ seed, suspicion: 70 }));
     fullNight(game, plan({ wolfman: 'socialise' }));
     expectLogSays(game, 'snooped nowhere');
-    expect(suspicionAtEndOfNight(game)).toBe(78);
+    expect(suspicionAtEndOfNight(game)).toBe(76);
   });
 
   it('Scenario: A befriended hunter stops snooping', () => {

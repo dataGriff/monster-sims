@@ -12,6 +12,8 @@ import { t } from './i18n.ts';
 export const FEED_HUNGER = 50;
 export const SLEEP_ENERGY = 40;
 export const SLEEP_BLADDER = 50;
+export const SLEEP_COMFORT = 10;
+export const FEATHER_COMFORT = 10;
 export const SOCIAL_GAIN = 30;
 export const SOCIAL_FUN = 20;
 export const SOCIAL_SUSPICION = 2;
@@ -36,13 +38,15 @@ export const REPAIR_MAX = 2;
 export const REPAIR_COMFORT = 10;
 export const REPAIR_FUN = 10;
 export const LIE_LOW_SUSPICION = -3;
-export const LIE_LOW_COMFORT = 10;
+export const LIE_LOW_COMFORT = 15;
 export const LIE_LOW_BLADDER = 30;
 export const LIE_LOW_FUN = 10;
 /** A snack from the larder. */
 export const LIE_LOW_HUNGER = 5;
 /** A night in means a wash (MM-52), the one reliable way to keep clean. */
 export const LIE_LOW_HYGIENE = 15;
+/** With the copper bath, a night in is a proper soak (MM-53). */
+export const BATH_HYGIENE = 25;
 /** Suspicion relief and fun by consecutive night lying low: it wears off, then wears on them. */
 export const LIE_LOW_RELIEF_BY_STREAK = [-3, -1, 0] as const;
 export const LIE_LOW_FUN_BY_STREAK = [10, 0, -10] as const;
@@ -117,12 +121,15 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       const bedBroken = !bed || bed.broken;
       const energy = adjustNeed(ctx, monster, 'energy', bedBroken ? SLEEP_ENERGY / 2 : SLEEP_ENERGY, 'sleep');
       adjustNeed(ctx, monster, 'bladder', SLEEP_BLADDER, 'sleep');
+      // MM-53: a whole bed is a comfort, feather beds more so.
+      const comfort = bedBroken ? 0 : SLEEP_COMFORT + (ctx.state.house.upgrades.featherBeds ? FEATHER_COMFORT : 0);
+      if (comfort > 0) adjustNeed(ctx, monster, 'comfort', comfort, 'sleep');
       const where = bedBroken ? t('actions.sleep.1') : '';
       const text =
         energy > 0
           ? t('actions.sleep.2', { name, where, energy })
           : t('actions.sleep.3', { name, v: ctx.state.house.lightningRod ? '' : t('actions.sleep.4') });
-      return { text, data: { energy, bedBroken } };
+      return { text, data: { energy, bedBroken, comfort } };
     }
     case 'socialise': {
       const social = adjustNeed(ctx, monster, 'social', SOCIAL_GAIN, 'socialise');
@@ -240,7 +247,7 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       adjustNeed(ctx, monster, 'comfort', LIE_LOW_COMFORT, 'lieLow');
       const hunger = adjustNeed(ctx, monster, 'hunger', LIE_LOW_HUNGER, 'lieLow');
       adjustNeed(ctx, monster, 'bladder', LIE_LOW_BLADDER, 'lieLow');
-      adjustNeed(ctx, monster, 'hygiene', LIE_LOW_HYGIENE, 'lieLow');
+      adjustNeed(ctx, monster, 'hygiene', LIE_LOW_HYGIENE + (ctx.state.house.upgrades.bathhouse ? BATH_HYGIENE : 0), 'lieLow');
       const fun = adjustNeed(ctx, monster, 'fun', LIE_LOW_FUN_BY_STREAK[i]!, 'lieLow');
       const text =
         streak === 1

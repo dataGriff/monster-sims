@@ -57,7 +57,7 @@ describe('Feature: The Golem', () => {
     expect(eventsOfKind(game, 'furnitureBroken', 'golem')).toHaveLength(1);
     expect(need(game, 'count', 'comfort')).toBe(70);
     expect(need(game, 'wolfman', 'comfort')).toBe(70);
-    expect(need(game, 'golem', 'comfort')).toBe(80);
+    expect(need(game, 'golem', 'comfort')).toBe(85);
   });
 
   it('Scenario: On a careful night nothing breaks', () => {

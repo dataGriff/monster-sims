@@ -50,7 +50,7 @@ describe('Feature: The Mummy', () => {
     const game = aNewGame({ seed: 42, suspicion: 30, household: HOUSEHOLD });
     setNeed(game, 'mummy', 'comfort', 50);
     duskAndNight(game, plan({ mummy: 'sleep' }));
-    expect(need(game, 'mummy', 'comfort')).toBe(80);
+    expect(need(game, 'mummy', 'comfort')).toBe(90);
     expectLogSays(game, 'rewrapped by morning', 'mummy');
   });
 

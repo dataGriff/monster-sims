@@ -48,14 +48,14 @@ describe('Feature: Village Suspicion', () => {
   it('Scenario: A noisy night adds rumour on top of the noise', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(38);
+    expect(suspicionAtEndOfNight(game)).toBe(36);
     expectLogSays(game, 'something to talk about');
   });
 
   it('Scenario: Crossing 40 starts the gossip', () => {
     const game = aNewGame({ seed: 42, suspicion: 38 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(46);
+    expect(suspicionAtEndOfNight(game)).toBe(44);
     expectLogSays(game, 'Gossip about the manor spreads');
   });
 
@@ -84,13 +84,13 @@ describe('Feature: Village Suspicion', () => {
     const p = coverJobFailChance({ state: game0, phase: 'night' }, findMonster(game0, 'golem'));
     const game = aNewGame({ seed: seedWhere(rollBelow(p)), suspicion: 30 });
     fullNight(game, plan({ golem: 'coverJob' }));
-    expect(suspicionAtEndOfNight(game)).toBe(41);
+    expect(suspicionAtEndOfNight(game)).toBe(39);
   });
 
   it('Scenario: Van Helsing snoops at 70 unless someone lies low', () => {
     const game = aNewGame({ seed: 42, suspicion: 70 });
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(78);
+    expect(suspicionAtEndOfNight(game)).toBe(76);
     expectLogSays(game, 'Van Helsing snooped');
   });
 
@@ -109,7 +109,7 @@ describe('Feature: Village Suspicion', () => {
     expect(brokenFurnitureNames(game).length + (game.house.lightningRod ? 0 : 1)).toBeGreaterThan(0);
     for (const m of game.monsters) {
       expect(need(game, m.id, 'comfort')).toBe(60);
-      expect(need(game, m.id, 'anger')).toBe(15);
+      expect(need(game, m.id, 'anger')).toBe(10);
     }
   });
 
@@ -124,7 +124,7 @@ describe('Feature: Village Suspicion', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
     setEveryonesNeed(game, 'anger', 80);
     fullNight(game, IDLE);
-    expect(suspicionAtEndOfNight(game)).toBe(40);
+    expect(suspicionAtEndOfNight(game)).toBe(38);
     expectLogSays(game, 'Shouting from the manor');
   });
 

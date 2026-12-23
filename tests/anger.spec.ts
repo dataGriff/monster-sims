@@ -57,7 +57,7 @@ describe('Feature: Household Anger', () => {
     fullNight(game, IDLE);
     expectLogSays(game, 'shouting match');
     expect(brokenFurnitureNames(game)).toHaveLength(1);
-    expect(suspicionAtEndOfNight(game)).toBe(38);
+    expect(suspicionAtEndOfNight(game)).toBe(36);
   });
 
   it('Scenario: A furious household sends someone off-plan', () => {
@@ -68,12 +68,12 @@ describe('Feature: Household Anger', () => {
     fullNight(game, plan(everyone('lieLow')));
     expectLogSays(game, 'ignored the plan');
     expect(eventsOfKind(game, 'idle')).toHaveLength(1);
-    expect(suspicionAtEndOfNight(game)).toBe(37);
+    expect(suspicionAtEndOfNight(game)).toBe(35);
   });
 
   it('Scenario: Someone at the end of their tether moves out', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
-    setNeed(game, 'wolfman', 'anger', 95);
+    setNeed(game, 'wolfman', 'anger', 100);
     fullNight(game, IDLE);
     expectLogSays(game, 'moved out', 'wolfman');
     expect(game.monsters).toHaveLength(2);
@@ -82,7 +82,7 @@ describe('Feature: Household Anger', () => {
 
   it('Scenario: An empty manor is a loss', () => {
     const game = aNewGame({ seed: 42, suspicion: 30 });
-    setEveryonesNeed(game, 'anger', 95);
+    setEveryonesNeed(game, 'anger', 100);
     fullNight(game, IDLE);
     expect(game.status).toBe('lost');
     expectLogSays(game, 'The manor stands empty');

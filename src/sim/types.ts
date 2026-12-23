@@ -184,6 +184,8 @@ export interface Furniture {
 }
 
 export type DefenceId = 'drawbridge' | 'fogMachine' | 'decoyCoffins' | 'organ';
+/** Household upgrades that slow the decay of needs (MM-53). */
+export type UpgradeId = 'pantry' | 'bathhouse' | 'gamesRoom' | 'featherBeds' | 'privy';
 
 export interface House {
   rooms: Room[];
@@ -194,6 +196,7 @@ export interface House {
   /** Spending money, earned from cover jobs. */
   coin: number;
   defences: Record<DefenceId, boolean>;
+  upgrades: Record<UpgradeId, boolean>;
 }
 
 export type RelationshipStage = 'stranger' | 'friend' | 'confidant' | 'thrall' | 'turned';
@@ -231,6 +234,8 @@ export interface Village {
   turned: string[];
   /** Van Helsing is in the village. */
   hunterPresent: boolean;
+  /** A hunter who was sent for (MM-53) stays until this night whatever the Suspicion. */
+  hunterStaysUntil?: number;
 }
 
 export interface RngState {

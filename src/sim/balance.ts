@@ -22,12 +22,23 @@ export const BALANCE = {
   overfeedAt: 55,
   /** Added to the difficulty's rumour after a noisy night. */
   rumourDelta: 0,
+  /**
+   * MM-53: rumour grows with how much happened. With this set, rumour is
+   * rumourBase + one per thing the village noticed, up to the difficulty's
+   * rumour; 0 restores a flat rumour on any noisy night.
+   */
+  rumourBase: 2,
   /** Neglect: Suspicion from a starving resident's feeding run, a bored one's night out, an unwashed one in the lane. */
   starvingSuspicion: 6,
   boredSuspicion: 8,
   unwashedSuspicion: 4,
   /** Unseen household: Suspicion per unseen night beyond the grace, growing each night. */
   unseenStep: 3,
+  /** MM-53: Suspicion bought off by a donation to the church roof. */
+  charityRelief: 8,
+  /** MM-53: extra anger lost at dawn by a resident whose cared-about needs are all at or above contentAt. */
+  contentAnger: 5,
+  contentAt: 50,
 };
 
 export type BalanceKey = keyof typeof BALANCE;

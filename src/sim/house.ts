@@ -40,6 +40,7 @@ export function createHouse(household: readonly Archetype[] = []): House {
     householdAnger: 10,
     coin: STARTING_COIN,
     defences: { drawbridge: false, fogMachine: false, decoyCoffins: false, organ: false },
+    upgrades: { pantry: false, bathhouse: false, gamesRoom: false, featherBeds: false, privy: false },
   };
 }
 

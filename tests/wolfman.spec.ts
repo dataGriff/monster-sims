@@ -1,3 +1,4 @@
+import { FULL_MOON_LEFT } from '../src/sim/quirks.ts';
 import { describe, expect, it } from 'vitest';
 import { isFullMoon } from '../src/sim/context.ts';
 import {
@@ -32,8 +33,8 @@ describe('Feature: The Wolf Man', () => {
     itIsTheDuskOfNight(game, 7);
     setNeeds(game, 'wolfman', { hygiene: 80, comfort: 80, fun: 60 });
     dusk(game, plan({ wolfman: 'sleep' }));
-    expect(need(game, 'wolfman', 'hygiene')).toBe(0);
-    expect(need(game, 'wolfman', 'comfort')).toBe(0);
+    expect(need(game, 'wolfman', 'hygiene')).toBe(FULL_MOON_LEFT);
+    expect(need(game, 'wolfman', 'comfort')).toBe(FULL_MOON_LEFT);
     expect(need(game, 'wolfman', 'fun')).toBe(100);
   });
 
@@ -44,7 +45,7 @@ describe('Feature: The Wolf Man', () => {
     expect(eventsOfKind(game, 'action', 'wolfman')).toHaveLength(0);
     expect(brokenFurnitureNames(game)).toEqual(expect.arrayContaining(KITCHEN));
     expectLogSays(game, 'remembers nothing', 'wolfman');
-    expect(suspicionAtEndOfNight(game)).toBe(54);
+    expect(suspicionAtEndOfNight(game)).toBe(53);
   });
 
   it('Scenario: A cover-job shift on a full moon is a disaster', () => {

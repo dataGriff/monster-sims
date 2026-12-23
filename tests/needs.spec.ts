@@ -40,6 +40,6 @@ describe('Feature: Needs', () => {
     setNeed(game, 'golem', 'anger', 20);
     fullNight(game, IDLE);
     expect(need(game, 'wolfman', 'anger')).toBe(30);
-    expect(need(game, 'golem', 'anger')).toBe(15);
+    expect(need(game, 'golem', 'anger')).toBe(10);
   });
 });

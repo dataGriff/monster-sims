@@ -37,7 +37,7 @@ describe('Feature: The Count', () => {
     // finish the night so Suspicion settles
     dawn(game);
     day(game);
-    expect(suspicionAtEndOfNight(game)).toBe(38);
+    expect(suspicionAtEndOfNight(game)).toBe(36);
     expectLogSays(game, 'went out to feed', 'count');
   });
 
@@ -66,7 +66,7 @@ describe('Feature: The Count', () => {
     fullNight(game, plan({ count: 'socialise' }));
     expectLogSays(game, 'charmed', 'count');
     expect(game.village.townies.find((t) => t.relationship === 'friend')).toBeDefined();
-    expect(suspicionAtEndOfNight(game)).toBe(43);
+    expect(suspicionAtEndOfNight(game)).toBe(42);
   });
 
   it('Scenario: Enough charm turns a villager into a new resident', () => {

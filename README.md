@@ -180,8 +180,8 @@ nightly, turning adds a resident and a +20 spike.
 | 90 | The mob gathers. By day it may march on the most exposed room. A drawbridge keeps it out, a fog machine loses it half the time, decoy coffins send it home once with −10, the organ halves its nerve, a passage spares the residents. |
 | 100 | The mob is at the door: it takes the resident whose lit room it watched (Suspicion → 75), or burns the decoys (→ 80), or the manor falls. |
 
-After a **noisy** night (anything raised Suspicion) dawn adds rumour (+5 at
-standard difficulty). A **quiet** night buys no calm: above the baseline of 30
+After a **noisy** night (anything raised Suspicion) dawn adds rumour (up to +5
+at standard difficulty, more the more the village noticed). A **quiet** night buys no calm: above the baseline of 30
 Suspicion stays put, below it the village grows curious (+2). Calm has to be
 earned with good shifts, lying low and allies. `gentle`/`standard`/`harsh` tune
 the curiosity, the rumour, the starting value (35/40/45) and the mob's nerve.
@@ -206,6 +206,18 @@ nothing and −10 fun), and feeding when not hungry gets someone missed for
 nothing (+6) unless a confidant volunteers. The numbers live in
 `src/sim/balance.ts`; `pnpm balance` measures how six scripted strategies fare
 and writes [docs/balance.md](docs/balance.md).
+
+### Upkeep and long runs
+
+Wages buy upgrades that slow decay for everyone: a cold pantry (hunger),
+copper bath (hygiene; a night in becomes a proper soak), games room (fun and
+social), feather beds (energy and comfort; a whole bed is a comfort anyway) and
+an indoor privy (bladder). A purse for the church roof buys 8 Suspicion down,
+once a night. Rumour grows with how much the village noticed (2 plus one per
+thing, up to the difficulty's cap). Residents whose needs are all at 50 or
+more calm down twice as fast. Runs of 14 nights or more come in acts: the
+harvest festival a quarter of the way in (−10), the hunter sent for a little
+after halfway whatever the Suspicion, and a reckoning on the last night.
 
 ### Cover jobs
 

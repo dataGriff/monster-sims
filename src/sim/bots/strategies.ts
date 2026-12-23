@@ -4,6 +4,7 @@
  * meant to play well; they are meant to stand for kinds of play the game must
  * reward or punish.
  */
+import { catalogueItem } from '../build.ts';
 import { isFullMoon } from '../context.ts';
 import { DEFAULT_PLAN, planForNight } from '../plan.ts';
 import { ignoredNeeds } from '../quirks.ts';
@@ -43,28 +44,74 @@ export function worstNeed(m: Monster): NeedKey | null {
   return worst;
 }
 
+/** The upgrades a sensible household saves for, in order. */
+export const UPKEEP_ORDER = ['bathhouse', 'privy', 'pantry', 'featherBeds', 'gamesRoom'] as const;
+
+/** Buy Suspicion down when it gets high, otherwise save for the next upgrade. */
+export function shopping(state: GameState): string[] {
+  const list: string[] = [];
+  let coin = state.house.coin;
+  const charity = catalogueItem('charity')!.cost;
+  if (state.village.suspicion >= 55 && coin >= charity) {
+    list.push('charity');
+    coin -= charity;
+  }
+  const next = UPKEEP_ORDER.find((id) => !state.house.upgrades[id]);
+  if (next && coin >= catalogueItem(next)!.cost) list.push(next);
+  return list;
+}
+
 /**
- * A sensible, unimaginative player: tend whoever is most in need, keep the
- * Wolf Man home on a full moon, hide when Suspicion is high, otherwise work.
+ * A sensible, unimaginative player: tend whoever is most in need, otherwise
+ * work. Keeps the Wolf Man home on a full moon, mends what the Golem breaks,
+ * never plays patience alone, never hides two nights running, and spends the
+ * wages on upkeep and on the church roof when the village grows restless.
  */
+/** Day shifts cost the daytime sleep; measured, they hurt the household more than they help. */
+const DAY_SHIFTS = false;
+
 export const greedy: Strategy = (state) => {
   const night: Record<string, ActionKind> = {};
+  const dayPlan: Record<string, ActionKind> = {};
   const tonight = state.night + 1;
   const suspicion = state.village.suspicion;
+  const broken = state.house.furniture.some((f) => f.broken);
+  let repairing = false;
   for (const m of state.monsters) {
     if (m.archetype === 'wolfman' && isFullMoon(tonight)) {
       night[m.id] = 'lieLow';
       continue;
     }
     const worst = worstNeed(m);
+    const v = worst ? m.needs[worst] : 100;
+    // Those who can face daylight work by day and tend themselves by night.
+    const dayWorker = DAY_SHIFTS && m.daylightActive && m.coverJob.employed && m.needs.energy >= 50;
+    if (dayWorker) dayPlan[m.id] = 'coverJob';
     let act: ActionKind;
-    if (worst && m.needs[worst] < 45) act = TENDS[worst]!;
-    else if (suspicion > 55) act = 'lieLow';
-    else act = 'coverJob';
-    if (act === 'socialise' && suspicion > 50) act = 'gameNight';
+    if (worst && (v < 50 || (dayWorker && v < 80))) {
+      act = TENDS[worst]!;
+      if (worst === 'social' && suspicion >= 60) act = 'gameNight';
+      if (worst === 'comfort' && broken && !repairing) act = 'repair';
+    } else if (m.coverJob.employed && m.needs.energy >= 40 && !dayWorker) act = 'coverJob';
+    else act = dayWorker ? 'lieLow' : 'sleep';
+    const streak = Number(m.memo['lowStreak'] ?? 0);
+    const needsBath = worst === 'hygiene' || worst === 'comfort';
+    if (act === 'lieLow' && streak >= (needsBath ? 2 : 1)) act = m.coverJob.employed ? 'coverJob' : 'repair';
+    if (act === 'repair') repairing = true;
     night[m.id] = act;
   }
-  return { night };
+  const players = Object.keys(night).filter((id) => night[id] === 'gameNight');
+  if (players.length === 1) {
+    const partner = state.monsters
+      .filter((m) => m.id !== players[0] && night[m.id] === 'coverJob' && m.needs.fun < 80)
+      .toSorted((a, b) => a.needs.fun - b.needs.fun)[0];
+    if (partner) night[partner.id] = 'gameNight';
+    else night[players[0]!] = suspicion < 60 ? 'socialise' : 'lieLow';
+  }
+  const build = shopping(state);
+  const out: NightPlan = Object.keys(dayPlan).length > 0 ? { night, day: dayPlan } : { night };
+  if (build.length > 0) out.build = build;
+  return out;
 };
 
 export const STRATEGIES: Record<string, Strategy> = {
@@ -79,8 +126,8 @@ export const STRATEGIES: Record<string, Strategy> = {
   /** Everyone out on the town, every night. */
   reckless: (state) => everyone(state, 'socialise'),
   greedy,
-  /** The rotation `pnpm play` uses when no plan is given. */
-  default: (state) => planForNight(DEFAULT_PLAN, state.night + 1),
+  /** The rotation `pnpm play` uses when no plan is given, cycled for long runs. */
+  default: (state) => planForNight(DEFAULT_PLAN, (state.night % DEFAULT_PLAN.nights.length) + 1),
 };
 
 export type StrategyName = keyof typeof STRATEGIES;

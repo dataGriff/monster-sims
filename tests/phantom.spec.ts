@@ -20,7 +20,7 @@ describe('Feature: The Phantom', () => {
     dawn(game);
     day(game);
     expectLogSays(game, 'the music carried', 'phantom');
-    expect(suspicionAtEndOfNight(game)).toBe(35);
+    expect(suspicionAtEndOfNight(game)).toBe(33);
   });
 
   it('Scenario: Company is no fun and counts for half', () => {
@@ -37,7 +37,7 @@ describe('Feature: The Phantom', () => {
     fullNight(game, plan({}));
     expect(brokenFurnitureNames(game)).toContain('armchair');
     expect(need(game, 'phantom', 'anger')).toBe(40);
-    expect(suspicionAtEndOfNight(game)).toBe(45);
+    expect(suspicionAtEndOfNight(game)).toBe(43);
     expectLogSays(game, 'brought the chandelier down', 'phantom');
   });
 });

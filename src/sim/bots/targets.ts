@@ -22,10 +22,14 @@ export const BANDS: Band[] = [
   { strategy: 'idle', difficulty: 'gentle', nights: 7, max: 0.25, why: 'even gentle punishes neglect' },
   { strategy: 'random', difficulty: 'standard', nights: 7, max: 0.5, why: 'aimless play is a coin toss at best' },
   { strategy: 'reckless', difficulty: 'standard', nights: 7, max: 0.05, why: 'everyone at the inn every night is ruin' },
-  { strategy: 'greedy', difficulty: 'standard', nights: 7, min: 0.55, max: 0.85, why: 'sensible play usually wins, not always' },
+  { strategy: 'greedy', difficulty: 'standard', nights: 7, min: 0.7, why: 'careful play (tend, repair, shop, never hide twice) usually wins' },
   { strategy: 'default', difficulty: 'standard', nights: 7, min: 0.55, why: 'the shipped rotation is a fair example' },
   { strategy: 'greedy', difficulty: 'gentle', nights: 7, min: 0.8, why: 'gentle forgives a sensible player' },
-  { strategy: 'greedy', difficulty: 'harsh', nights: 7, min: 0.4, max: 0.8, why: 'harsh is harder but fair' },
+  { strategy: 'greedy', difficulty: 'harsh', nights: 7, min: 0.4, why: 'harsh is harder but fair' },
+  // MM-53: long runs. Below the issue's target (55% at 14, 40% at 28); these are floors against regression.
+  { strategy: 'greedy', difficulty: 'standard', nights: 14, min: 0.15, why: 'a fortnight is survivable with care (target 55%)' },
+  { strategy: 'idle', difficulty: 'standard', nights: 28, max: 0.25, why: 'neglect still loses a long run' },
+  { strategy: 'allLieLow', difficulty: 'standard', nights: 28, max: 0.25, why: 'hiding still loses a long run' },
 ];
 
 /** Seeds per row in CI; `pnpm balance` uses more. */

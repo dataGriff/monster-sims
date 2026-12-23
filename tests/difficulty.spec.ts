@@ -28,7 +28,7 @@ describe('Feature: Difficulty and run length', () => {
   it('Scenario: A harsh village talks louder', () => {
     const game = createGame({ seed: 42, difficulty: 'harsh', suspicion: 30 });
     fullNight(game, plan({ wolfman: 'socialise' }));
-    expect(suspicionAtEndOfNight(game)).toBe(39);
+    expect(suspicionAtEndOfNight(game)).toBe(36);
   });
 
   it('Scenario: Sandbox mode never ends the run', () => {

@@ -1,6 +1,6 @@
 import { resolveAction } from './actions.ts';
 import { maybeFight, maybeRogueNight, moveOuts, recomputeHouseholdAnger } from './anger.ts';
-import { applyBuild } from './build.ts';
+import { applyBuild, decayRelief } from './build.ts';
 import { addSuspicion, adjustNeed, emit, type Ctx } from './context.ts';
 import { createHouse, dousedLights, litWindowedRooms, mostExposedRoom } from './house.ts';
 import { mobAtTheDoor, mobByDay } from './mob.ts';
@@ -12,6 +12,7 @@ import { SANDBOX_RESET, tuning } from './difficulty.ts';
 import { BALANCE } from './balance.ts';
 import { createRng } from './rng.ts';
 import { maybeStory } from './stories.ts';
+import { pacingAtDusk, reckoningRumour } from './pacing.ts';
 import { exhaustedBotch, neglectAtDawn, neglectAtDusk, unseenAtDawn } from './neglect.ts';
 import {
   AWARENESS_FORGET,
@@ -111,6 +112,7 @@ export function dusk(state: GameState, plan: NightPlan): void {
   state.planHistory.push(structuredClone(plan));
   applyBuild(ctx, plan.build);
   maybeStory(ctx, plan);
+  pacingAtDusk(ctx);
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onDusk?.(ctx, m);
   maybeRogueNight(ctx);
   neglectAtDusk(ctx);
@@ -188,7 +190,7 @@ function villageTalks(ctx: Ctx): void {
 function applyDecay(ctx: Ctx, monster: Monster): void {
   const ignored = ignoredNeeds(monster);
   for (const key of SATISFACTION_KEYS) {
-    const amount = monster.decay[key];
+    const amount = Math.max(0, (monster.decay[key] ?? 0) - decayRelief(ctx.state.house, key));
     if (!amount) continue;
     const before = monster.needs[key];
     adjustNeed(ctx, monster, key, -amount, 'decay');
@@ -213,7 +215,8 @@ function updateAnger(ctx: Ctx, monster: Monster): void {
       });
     }
   } else {
-    adjustNeed(ctx, monster, 'anger', -ANGER_FALL, 'decay');
+    const content = SATISFACTION_KEYS.every((k) => ignored.has(k) || monster.needs[k] >= BALANCE.contentAt);
+    adjustNeed(ctx, monster, 'anger', -(ANGER_FALL + (content ? BALANCE.contentAnger : 0)), 'decay');
   }
 }
 
@@ -250,7 +253,7 @@ function hunterAtDawn(ctx: Ctx, highEnough: boolean): void {
   }
   if (!vh) return;
   if (vh.relationship === 'turned') return;
-  if (!highEnough && village.suspicion < HUNTER_LEAVES_BELOW && !isAlly(vh)) {
+  if (!highEnough && village.suspicion < HUNTER_LEAVES_BELOW && !isAlly(vh) && state.night >= (village.hunterStaysUntil ?? 0)) {
     village.townies = village.townies.filter((t) => t.id !== vh.id);
     village.hunterPresent = false;
     emit(ctx, 'hunterLeaves', tr('loop.hunterLeaves.1', { v: cap(vh.name) }), { data: { townie: HUNTER_ID } });
@@ -309,7 +312,9 @@ export function dawn(state: GameState): void {
     });
   }
 
-  const tune = { ...tuning(state), rumour: tuning(state).rumour + BALANCE.rumourDelta };
+  const rumourCap = tuning(state).rumour + BALANCE.rumourDelta;
+  const heard = BALANCE.rumourBase > 0 ? Math.min(rumourCap, BALANCE.rumourBase + state.noise) : rumourCap;
+  const tune = { ...tuning(state), rumour: heard + reckoningRumour(ctx) };
   if (state.noise > 0) {
     state.pendingSuspicion += tune.rumour;
     emit(ctx, 'rumour', tr('loop.rumour.1', { rumour: tune.rumour }), {

@@ -291,6 +291,54 @@ const artefact: Drawer = (c, P, x, y, z, o) => {
   }
 };
 
+/* ---------- upkeep (MM-53) ---------- */
+
+const pantry: Drawer = (c, P, x, y, z, o) => {
+  const wood = tone(DARK_WOOD, o.dim);
+  box(c, P, x, y, z, 2.6, 1, 4.2, wood);
+  for (const shelf of [1.2, 2.4, 3.4]) {
+    for (let i = 0; i < 3; i++) box(c, P, x + 0.3 + i * 0.75, y - 0.05, z + shelf, 0.45, 0.4, 0.55, tone(i === 1 ? '#6f4a3a' : STONE, o.dim));
+  }
+};
+
+const bathhouse: Drawer = (c, P, x, y, z, o) => {
+  const copper = tone('#9a5a34', o.dim);
+  box(c, P, x, y, z + 0.3, 3.4, 1.6, 1.2, copper);
+  for (const fx of [0.2, 3]) box(c, P, x + fx, y + 0.1, z, 0.2, 0.2, 0.3, tone(METAL, o.dim));
+  quad(c, [P(x + 0.2, y + 0.2, z + 1.51), P(x + 3.2, y + 0.2, z + 1.51), P(x + 3.2, y + 1.4, z + 1.51), P(x + 0.2, y + 1.4, z + 1.51)], mix('#7d9aa3', INK, o.dim * 0.6));
+};
+
+const gamesRoom: Drawer = (c, P, x, y, z, o) => {
+  const wood = tone(DARK_WOOD, o.dim);
+  for (const [lx, ly] of [[0.2, 0.2], [2.4, 0.2], [0.2, 1.4], [2.4, 1.4]] as const) box(c, P, x + lx, y + ly, z, 0.2, 0.2, 1.8, wood);
+  box(c, P, x, y, z + 1.8, 2.8, 1.8, 0.2, tone('#2f5a3e', o.dim));
+  for (let i = 0; i < 3; i++) quad(c, [P(x + 0.5 + i * 0.6, y + 0.6, z + 2.01), P(x + 0.9 + i * 0.6, y + 0.6, z + 2.01), P(x + 0.9 + i * 0.6, y + 1.1, z + 2.01), P(x + 0.5 + i * 0.6, y + 1.1, z + 2.01)], mix(BONE, INK, o.dim * 0.5));
+};
+
+const featherBeds: Drawer = (c, P, x, y, z, o) => {
+  box(c, P, x, y, z, 3.4, 1.6, 0.9, tone(DARK_WOOD, o.dim));
+  box(c, P, x + 0.1, y + 0.1, z + 0.9, 3.2, 1.4, 0.5, tone('#c9bfa8', o.dim));
+  box(c, P, x + 0.2, y + 0.25, z + 1.4, 0.9, 1.1, 0.35, tone(BONE, o.dim));
+};
+
+const privy: Drawer = (c, P, x, y, z, o) => {
+  const wood = tone(DARK_WOOD, o.dim);
+  box(c, P, x, y, z, 1.8, 1.6, 3.6, wood);
+  quad(c, [P(x + 0.5, y - 0.01, z + 2.8), P(x + 1.3, y - 0.01, z + 2.8), P(x + 1.3, y - 0.01, z + 3.2), P(x + 0.5, y - 0.01, z + 3.2)], mix(LAMP, INK, 0.3 + o.dim * 0.5));
+};
+
+const charity: Drawer = (c, P, x, y, z, o) => {
+  box(c, P, x + 0.3, y + 0.3, z, 1.4, 1, 1.2, tone('#6f4a3a', o.dim));
+  seg(c, P(x + 0.6, y + 0.3, z + 1.2), P(x + 1.4, y + 0.3, z + 1.2), mix(LAMP, INK, o.dim * 0.5), 1.4);
+  for (let i = 0; i < 3; i++) {
+    const s = P(x + 2 + i * 0.35, y + 0.6, z + 0.05 + i * 0.12);
+    c.fillStyle = mix(LAMP, BONE, 0.3);
+    c.beginPath();
+    c.ellipse(s.x, s.y, 0.28 * P.k, 0.12 * P.k, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+};
+
 /* ---------- fixtures: defences and the rod ---------- */
 
 const organ: Drawer = (c, P, x, y, z, o) => {
@@ -371,6 +419,12 @@ export const FIXTURES: Record<string, ItemSpec> = {
   drawbridge: { w: 3, d: 3.6, h: 4.2, draw: drawbridge },
   fogMachine: { w: 2, d: 1.6, h: 2.7, draw: fogMachine },
   lightningRod: { w: 1, d: 1, h: 9.7, draw: lightningRod },
+  pantry: { w: 2.6, d: 1, h: 4.2, draw: pantry },
+  bathhouse: { w: 3.4, d: 1.6, h: 1.6, draw: bathhouse },
+  gamesRoom: { w: 2.8, d: 1.8, h: 2.1, draw: gamesRoom },
+  featherBeds: { w: 3.4, d: 1.6, h: 1.8, draw: featherBeds },
+  privy: { w: 1.8, d: 1.6, h: 3.6, draw: privy },
+  charity: { w: 3, d: 1.4, h: 1.4, draw: charity },
 };
 
 /** The furniture spec for a house item, falling back to the artefact shape. */
