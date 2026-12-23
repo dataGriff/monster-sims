@@ -21,7 +21,8 @@
     "dev": "vite",
     "preview": "vite preview",
     "tokens": "node src/web/design/build-tokens.ts",
-    "shots": "node scripts/shots.ts"
+    "shots": "node scripts/shots.ts",
+    "balance": "node scripts/balance.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
