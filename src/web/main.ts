@@ -236,6 +236,7 @@ class App {
     this.phase = this.state.status === 'running' ? 'dusk' : this.state.status === 'won' ? 'day' : 'night';
     this.draft.build = [];
     this.draft.choices = {};
+    this.draft.targets = {};
     for (const m of this.state.monsters) if (!(m.id in this.draft.night)) this.draft.night[m.id] = 'lieLow';
     if (this.state.status === 'won') this.showCard({ title: 'The Household Survived', subtitle: `${this.state.night} nights · Suspicion ${this.state.village.suspicion}` }, Infinity);
     if (this.state.status === 'lost') this.showCard({ title: 'The Manor Has Fallen', subtitle: `night ${this.state.night} · the mob is at the door` }, Infinity);

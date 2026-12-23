@@ -38,7 +38,11 @@ function isActionKind(v: unknown): v is ActionKind {
   return typeof v === 'string' && (ACTION_KINDS as readonly string[]).includes(v);
 }
 
-function parseAssignments(raw: unknown, where: string): Partial<Record<MonsterId, ActionKind>> {
+function parseAssignments(
+  raw: unknown,
+  where: string,
+  targets?: Partial<Record<MonsterId, string>>,
+): Partial<Record<MonsterId, ActionKind>> {
   if (raw === undefined) return {};
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new Error(`${where} must be an object mapping monster ids to actions`);
@@ -47,6 +51,20 @@ function parseAssignments(raw: unknown, where: string): Partial<Record<MonsterId
   for (const [key, value] of Object.entries(raw)) {
     if (!SLUG.test(key)) {
       throw new Error(`${where}: "${key}" is not a monster id (lowercase slug such as count, wolfman, golem)`);
+    }
+    // MM-54: { "action": "socialise", "target": "baker" } aims the action.
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      const rec = value as Record<string, unknown>;
+      if (!isActionKind(rec['action'])) {
+        throw new Error(`${where}.${key}.action: unknown action "${String(rec['action'])}" (expected ${ACTION_KINDS.join(', ')})`);
+      }
+      if (rec['target'] !== undefined) {
+        if (typeof rec['target'] !== 'string' || !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(rec['target'])) throw new Error(`${where}.${key}.target must be an id such as baker or parlour`);
+        if (!targets) throw new Error(`${where}.${key}: targets are only for night actions`);
+        targets[key] = rec['target'];
+      }
+      out[key] = rec['action'];
+      continue;
     }
     if (!isActionKind(value)) {
       throw new Error(`${where}.${key}: unknown action "${String(value)}" (expected ${ACTION_KINDS.join(', ')})`);
@@ -77,9 +95,11 @@ export function parsePlan(raw: unknown): Plan {
       }
       const rec = entry as Record<string, unknown>;
       if ('night' in rec || 'day' in rec || 'build' in rec || 'choices' in rec) {
-        const night = parseAssignments(rec['night'], `${where}.night`);
+        const targets: Partial<Record<MonsterId, string>> = {};
+        const night = parseAssignments(rec['night'], `${where}.night`, targets);
         const day = parseAssignments(rec['day'], `${where}.day`);
         const out: NightPlan = { night };
+        if (Object.keys(targets).length > 0) out.targets = targets;
         if (Object.keys(day).length > 0) out.day = day;
         if (rec['build'] !== undefined) {
           if (!Array.isArray(rec['build']) || !rec['build'].every((x) => typeof x === 'string')) {
@@ -96,7 +116,9 @@ export function parsePlan(raw: unknown): Plan {
         }
         return out;
       }
-      return { night: parseAssignments(rec, where) };
+      const targets: Partial<Record<MonsterId, string>> = {};
+      const night = parseAssignments(rec, where, targets);
+      return Object.keys(targets).length > 0 ? { night, targets } : { night };
     }),
   };
 }

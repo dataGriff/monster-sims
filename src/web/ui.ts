@@ -12,7 +12,7 @@ export { ACTION_LABELS, previewStory } from './views.ts';
 export type { Draft, Keys, PlanCallbacks, Settings } from './views.ts';
 
 export function emptyDraft(state: GameState): Draft {
-  const d: Draft = { night: {}, day: {}, build: [], choices: {} };
+  const d: Draft = { night: {}, day: {}, build: [], choices: {}, targets: {} };
   for (const m of state.monsters) {
     d.night[m.id] = 'lieLow';
     d.day[m.id] = null;
@@ -26,6 +26,9 @@ export function draftToPlan(d: Draft): NightPlan {
   const day: Record<string, ActionKind> = {};
   for (const [id, kind] of Object.entries(d.day)) if (kind) day[id] = kind;
   if (Object.keys(day).length > 0) plan.day = day;
+  const targets: Record<string, string> = {};
+  for (const [id, target] of Object.entries(d.targets ?? {})) if (target && plan.night[id]) targets[id] = target;
+  if (Object.keys(targets).length > 0) plan.targets = targets;
   if (d.build.length > 0) plan.build = [...d.build];
   if (Object.keys(d.choices).length > 0) plan.choices = { ...d.choices };
   return plan;

@@ -4,6 +4,8 @@
  */
 import { BALANCE } from '../sim/balance.ts';
 import { CATALOGUE } from '../sim/build.ts';
+import { roomExposure } from '../sim/house.ts';
+import { TARGET_KIND } from '../sim/targets.ts';
 import { createArchetype, PLAYABLE } from '../sim/monsters.ts';
 import { getQuirk } from '../sim/quirks.ts';
 import { pendingStory, type Story } from '../sim/stories.ts';
@@ -22,6 +24,29 @@ export interface Draft {
   day: Record<string, ActionKind | null>;
   build: string[];
   choices: Record<string, string>;
+  /** Optional targets for tonight's actions (MM-54); '' or absent means let them choose. */
+  targets?: Record<string, string>;
+}
+
+const STAGE_LABEL: Record<string, string> = { stranger: 'stranger', friend: 'friend', confidant: 'confidant', thrall: 'thrall', turned: 'turned' };
+
+/** The choices a target picker offers for this action, or null if it takes none (MM-54). */
+export function targetOptions(state: GameState, kind: ActionKind | null): { value: string; label: string }[] | null {
+  const what = kind ? TARGET_KIND[kind] : undefined;
+  if (!what) return null;
+  const any = { value: '', label: what === 'room' ? 'Anywhere in the house' : what === 'furniture' ? 'Whatever is worst' : 'Whoever is about' };
+  if (what === 'townie') {
+    return [
+      any,
+      ...state.village.townies
+        .filter((t) => t.relationship !== 'turned')
+        .map((t) => ({ value: t.id, label: `${t.name} (${t.job}, ${STAGE_LABEL[t.relationship]}, awareness ${t.awareness}${t.abroad === 'day' ? ', keeps day hours' : ''})` })),
+    ];
+  }
+  if (what === 'furniture') {
+    return [any, ...state.house.furniture.filter((f) => f.broken).map((f) => ({ value: f.id, label: `${f.name} (${f.room}, broken)` }))];
+  }
+  return [any, ...state.house.rooms.map((r) => ({ value: r.id, label: `${r.name} (exposure ${roomExposure(state.house, r.id)})` }))];
 }
 
 export const ACTION_LABELS: Record<ActionKind, string> = {
@@ -203,8 +228,23 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks): VNo
             label: `${m.name} tonight`,
             value: current,
             options: [{ value: null, label: 'Idle', icon: icon('idle') }, ...ACTION_KINDS.map((k) => ({ value: k, label: ACTION_LABELS[k], icon: icon(k) }))],
-            onChange: (k) => ((draft.night[m.id] = k), cb.onChange()),
+            onChange: (k) => ((draft.night[m.id] = k), draft.targets && delete draft.targets[m.id], cb.onChange()),
           }),
+          (() => {
+            const options = targetOptions(state, current);
+            if (!options) return null;
+            return h(
+              'div',
+              { class: 'target' },
+              select({
+                id: `target-${m.id}`,
+                label: `${m.name}: aimed at`,
+                value: draft.targets?.[m.id] ?? '',
+                options,
+                onChange: (v) => (((draft.targets ??= {})[m.id] = v), cb.onChange()),
+              }),
+            );
+          })(),
           m.daylightActive
             ? h(
                 'div',
@@ -255,7 +295,16 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks): VNo
       'div',
       { class: 'catalogue' },
       CATALOGUE.map((item) => {
-        const owned = item.kind === 'defence' ? state.house.defences[item.defence!] : item.kind === 'lightningRod' ? state.house.lightningRod : state.house.furniture.some((f) => f.id === item.id && !f.broken);
+        const owned =
+          item.kind === 'defence'
+            ? state.house.defences[item.defence!]
+            : item.kind === 'lightningRod'
+              ? state.house.lightningRod
+              : item.kind === 'upgrade'
+                ? state.house.upgrades[item.upgrade!]
+                : item.kind === 'favour'
+                  ? false
+                  : state.house.furniture.some((f) => f.id === item.id && !f.broken);
         return catalogueItem({
           id: item.id,
           name: item.name,

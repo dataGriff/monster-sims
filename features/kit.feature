@@ -21,6 +21,12 @@ Feature: Component kit
     When a tile's change handler fires
     Then the draft records the new action and the plan asks to re-render
 
+  Scenario: Actions that can be aimed offer a labelled target picker
+    Given the Count is drafted to socialise and the Golem to sleep
+    Then the Count's tile has a target picker listing every villager with their stage and awareness, and the Golem's has none
+    When a villager is picked
+    Then the draft records the target and the plan carries it
+
   Scenario: The bestiary shows what has been met
     Given the Count and the Mummy have been met
     Then two plates are open and the rest are locked silhouettes

@@ -12,6 +12,7 @@ import { bestiaryView, diaryView, headerView, hudView, planView, type Draft, typ
 import { BALANCE } from '../src/sim/balance.ts';
 import { ignoredNeeds } from '../src/sim/quirks.ts';
 import type { NeedKey } from '../src/sim/types.ts';
+import { draftToPlan } from '../src/web/ui.ts';
 
 function game() {
   const g = createGame({ seed: 42 });
@@ -103,6 +104,24 @@ describe('Feature: Component kit', () => {
     (repair.props['onChange'] as () => void)();
     expect(draft.night['golem']).toBe('repair');
     expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('Scenario: Actions that can be aimed offer a labelled target picker', () => {
+    const g = game();
+    const draft = draftFor(g);
+    draft.night['count'] = 'socialise';
+    draft.night['golem'] = 'sleep';
+    const onChange = vi.fn();
+    const root = planView(g, draft, { onChange, onRun: noop, onNewRun: noop });
+    const picker = findAll(root, (n) => n.props['id'] === 'target-count')[0]!;
+    expect(picker.props['aria-label']).toBe('The Count: aimed at');
+    const options = findAll(picker, (n) => n.tag === 'option').map(textOf);
+    expect(options).toHaveLength(1 + g.village.townies.length);
+    expect(options[1]).toMatch(/stranger, awareness \d+/);
+    expect(findAll(root, (n) => n.props['id'] === 'target-golem')).toHaveLength(0);
+    (picker.props['onChange'] as (ev: unknown) => void)({ target: { value: 'baker' } });
+    expect(draft.targets?.['count']).toBe('baker');
+    expect(draftToPlan(draft).targets).toEqual({ count: 'baker' });
   });
 
   it('Scenario: The bestiary shows what has been met', () => {

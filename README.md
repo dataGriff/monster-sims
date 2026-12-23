@@ -207,6 +207,20 @@ nothing (+6) unless a confidant volunteers. The numbers live in
 `src/sim/balance.ts`; `pnpm balance` measures how six scripted strategies fare
 and writes [docs/balance.md](docs/balance.md).
 
+### Aiming actions
+
+A night assignment may name its target:
+
+```json
+{ "night": { "count": { "action": "socialise", "target": "constable" }, "golem": { "action": "repair", "target": "armchair" }, "wolfman": { "action": "lieLow", "target": "parlour" } } }
+```
+
+Socialising seeks out that villager (if they are about at night), the
+Count's charm works on them, feeding takes them (the Count will not feed on a
+friend; a confidant gives willingly), repair mends that item first, and lying
+low in a room draws its curtains so its exposure is 0 for the night. In the
+browser each tile that can be aimed gets an "aimed at" picker.
+
 ### Upkeep and long runs
 
 Wages buy upgrades that slow decay for everyone: a cold pantry (hunger),

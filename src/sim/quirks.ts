@@ -1,3 +1,4 @@
+import { targetTownie } from './targets.ts';
 import { addSuspicion, adjustNeed, emit, isFullMoon, type Ctx, type NeedSource } from './context.ts';
 import { breakFurniture, breakRoom } from './house.ts';
 import { createFledgling } from './fledgling.ts';
@@ -81,17 +82,29 @@ const QUIRKS: Partial<Record<QuirkId, Quirk>> = {
     description: tr('quirks.nocturnalFeeder.1'),
     filterNeedChange: (_ctx, _m, key, delta, source) =>
       key === 'hunger' && delta > 0 && source !== 'feed' ? 0 : delta,
+    beforeAction: (ctx, monster, action) => {
+      if (action.kind !== 'feed') return undefined;
+      const mark = targetTownie(ctx, monster);
+      if (mark?.relationship !== 'friend') return undefined;
+      emit(ctx, 'targetRefused', tr('targets.friend', { name: monster.name, who: mark.name }), {
+        monsterId: monster.id,
+        data: { target: mark.id, lostAction: 'feed' },
+      });
+      return null;
+    },
     afterAction: (ctx, monster, action, outcome) => {
       if (action.kind !== 'feed') return;
       const village = ctx.state.village;
-      const donor = village.townies.find((t) => isAlly(t) && t.relationship !== 'turned');
+      const mark = targetTownie(ctx, monster);
+      const donor = mark && isAlly(mark) ? mark : village.townies.find((t) => isAlly(t) && t.relationship !== 'turned');
       if (donor) {
         outcome.text = tr('quirks.nocturnalFeeder.2', { name: monster.name, donor: donor.name });
         outcome.data['donor'] = donor.id;
         return;
       }
       const abroad = townieAbroad(village, 'night');
-      const victim = abroad.length > 0 ? pick(ctx.state.rng, abroad) : undefined;
+      const chosen = mark && abroad.includes(mark) ? mark : undefined;
+      const victim = chosen ?? (abroad.length > 0 ? pick(ctx.state.rng, abroad) : undefined);
       addSuspicion(ctx, FEED_SUSPICION_COUNT);
       if (victim) {
         victim.awareness = Math.min(100, victim.awareness + FEED_AWARENESS);
@@ -127,7 +140,7 @@ const QUIRKS: Partial<Record<QuirkId, Quirk>> = {
     afterAction: (ctx, monster, action, outcome) => {
       if (action.kind !== 'socialise') return;
       const village = ctx.state.village;
-      const mark = currentMark(ctx, village.townies);
+      const mark = targetTownie(ctx, monster) ?? currentMark(ctx, village.townies);
       if (!mark) return;
       addSuspicion(ctx, CHARM_SUSPICION);
       const reached = advanceBond(mark, CHARM_BOND, 'turned');

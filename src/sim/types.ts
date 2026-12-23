@@ -139,6 +139,8 @@ export interface Monster {
   assignedAction: ActionKind | null;
   /** Action queued for the day slot (only honoured when daylightActive). */
   assignedDayAction: ActionKind | null;
+  /** Tonight's target, if the plan gave one (MM-54). */
+  assignedTarget?: string;
   /** Archetype-specific scratch state (busy nights, visibility...). Plain data. */
   memo: Record<string, number | boolean | string>;
 }
@@ -147,6 +149,8 @@ export interface Action {
   monsterId: MonsterId;
   kind: ActionKind;
   slot: 'night' | 'day';
+  /** Optional target (MM-54): a townie id, a furniture id or a room id, depending on the action. */
+  target?: string;
 }
 
 export type EventData = Record<string, number | string | boolean>;
@@ -172,6 +176,8 @@ export interface Room {
   lit: boolean;
   /** A way out that Van Helsing and the mob do not know about. */
   secretPassage: boolean;
+  /** Curtains drawn tonight by someone lying low in here (MM-54). Reset at dusk. */
+  curtained?: boolean;
 }
 
 export interface Furniture {
@@ -249,6 +255,11 @@ export type GameStatus = 'running' | 'won' | 'lost';
 export interface NightPlan {
   night: Partial<Record<MonsterId, ActionKind>>;
   day?: Partial<Record<MonsterId, ActionKind>>;
+  /**
+   * Optional targets for the night's actions (MM-54): a townie to meet, charm
+   * or feed on; a furniture id to repair first; a room to lie low in.
+   */
+  targets?: Partial<Record<MonsterId, string>>;
   /** Things to buy at dusk, in order, while the coin lasts. */
   build?: string[];
   /** Which branch to take if a story event fires tonight, by story id. */

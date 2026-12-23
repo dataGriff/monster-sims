@@ -124,4 +124,8 @@ export const cy: Record<string, string> = {
   'pacing.hunter': "Beth bynnag mae'r plas wedi'i wneud neu heb ei wneud, mae'r pentref wedi anfon am ddyn sy'n gwybod am y pethau hyn.",
   'pacing.hunterArrives': "Mae {name} wedi cymryd ystafell yn y dafarn, wedi'i anfon amdano, ac yn bwriadu aros am sbel.",
   'pacing.reckoning': "Y noson olaf. Mae'r pentref yn cwrdd yn y neuadd i benderfynu beth mae'n ei gredu (sïon +{s}).",
+  'targets.ignored': 'Dywedwyd wrth {name} am anelu "{target}" at {action}, sydd ddim yn gwneud synnwyr; aeth y cynllun yn ei flaen hebddo.',
+  'targets.notAbout': "Aeth {name} i chwilio am {who}, sydd ddim o gwmpas gyda'r nos.",
+  'targets.friend': "Wnaiff {name} ddim bwydo ar {who}, sy'n ffrind. Aeth heb fwyd yn lle hynny.",
+  'targets.den': " Arhosodd y llenni yn y {room} ar gau.",
 };

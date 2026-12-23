@@ -56,6 +56,7 @@ export function getRoom(house: House, id: RoomId): Room {
  */
 export function roomExposure(house: House, id: RoomId): number {
   const room = getRoom(house, id);
+  if (room.curtained) return 0;
   const broken = house.furniture.filter((f) => f.room === id && f.broken).length;
   const score = room.windows * WINDOW_EXPOSURE + (room.lit ? LIGHT_EXPOSURE : 0) + broken * BROKEN_EXPOSURE;
   return Math.max(0, Math.min(100, score));
@@ -81,7 +82,10 @@ export function lightRoom(house: House, id: RoomId): void {
 }
 
 export function dousedLights(house: House): void {
-  for (const r of house.rooms) r.lit = false;
+  for (const r of house.rooms) {
+    r.lit = false;
+    r.curtained = false;
+  }
 }
 
 export function breakFurniture(house: House, id: string): void {

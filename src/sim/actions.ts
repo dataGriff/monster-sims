@@ -1,5 +1,6 @@
 import { addSuspicion, adjustNeed, emit, type Ctx } from './context.ts';
 import { BALANCE } from './balance.ts';
+import { targetTownie } from './targets.ts';
 import { JOB_PAY } from './build.ts';
 import { brokenFurniture, lightRoom } from './house.ts';
 import { artefacts, curse, getQuirk, onStageReached, type ActionOutcome } from './quirks.ts';
@@ -141,8 +142,12 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       };
       if (social > 0 && !monster.quirks.includes('charm')) {
         const abroad = townieAbroad(ctx.state.village, 'night');
+        const sought = targetTownie(ctx, monster);
+        if (sought && !abroad.includes(sought)) {
+          emit(ctx, 'targetMissed', t('targets.notAbout', { name, who: sought.name }), { monsterId: monster.id, data: { target: sought.id } });
+        }
         if (abroad.length > 0) {
-          const met = pick(ctx.state.rng, abroad);
+          const met = sought && abroad.includes(sought) ? sought : pick(ctx.state.rng, abroad);
           const reached = advanceBond(met, SOCIAL_BOND, SOCIAL_BOND_CAP);
           outcome.text = t('actions.socialise.3', { name, met: met.name, social });
           outcome.data['townie'] = met.id;
@@ -199,7 +204,9 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
         house.lightningRod = true;
         fixed.push('lightning rod');
       }
-      for (const f of brokenFurniture(house)) {
+      const wanted = action.target;
+      const order = brokenFurniture(house).toSorted((a, b) => Number(b.id === wanted) - Number(a.id === wanted));
+      for (const f of order) {
         if (fixed.length >= REPAIR_MAX) break;
         f.broken = false;
         fixed.push(f.name);
@@ -239,6 +246,8 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
       return { text, data: { fun, social, anger, players: players.length } };
     }
     case 'lieLow': {
+      const den = action.target ? ctx.state.house.rooms.find((r) => r.id === action.target) : undefined;
+      if (den) den.curtained = true;
       const streak = Number(monster.memo['lowStreak'] ?? 0) + 1;
       monster.memo['lowStreak'] = streak;
       const i = Math.min(streak, LIE_LOW_RELIEF_BY_STREAK.length) - 1;
@@ -255,7 +264,7 @@ function perform(ctx: Ctx, monster: Monster, action: Action): ActionOutcome {
           : streak === 2
             ? t('actions.lieLow.2', { name, relief })
             : t('actions.lieLow.3', { name, fun });
-      return { text, data: { suspicion: relief, hunger, streak, fun } };
+      return { text: den ? text + t('targets.den', { room: den.name }) : text, data: { suspicion: relief, hunger, streak, fun, ...(den ? { room: den.id } : {}) } };
     }
   }
 }

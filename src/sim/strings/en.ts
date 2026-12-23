@@ -342,4 +342,8 @@ export const en: Record<string, string> = {
   'pacing.hunter': 'Whatever the manor has or has not done, the village has sent for a man who knows about these things.',
   'pacing.hunterArrives': '{name} has taken a room at the inn, sent for, and means to stay a while.',
   'pacing.reckoning': 'The last night. The village meets in the hall to decide what it believes (rumour +{s}).',
+  'targets.ignored': '{name} was told to aim "{target}" at {action}, which makes no sense; the plan carried on without it.',
+  'targets.notAbout': '{name} went looking for {who}, who is not about at night.',
+  'targets.friend': '{name} will not feed on {who}, who is a friend. He went hungry instead.',
+  'targets.den': ' The curtains in the {room} stayed drawn.',
 };

@@ -13,6 +13,7 @@ import { BALANCE } from './balance.ts';
 import { createRng } from './rng.ts';
 import { maybeStory } from './stories.ts';
 import { pacingAtDusk, reckoningRumour } from './pacing.ts';
+import { assignTargets } from './targets.ts';
 import { exhaustedBotch, neglectAtDawn, neglectAtDusk, unseenAtDawn } from './neglect.ts';
 import {
   AWARENESS_FORGET,
@@ -93,6 +94,7 @@ export function dusk(state: GameState, plan: NightPlan): void {
     parts.push(`${m.name}: ${m.assignedAction ?? 'idle'}`);
   }
   emit(ctx, 'dusk', tr('loop.dusk.1', { night: state.night, v: parts.join(', ') }));
+  assignTargets(ctx, plan);
   for (const m of state.monsters) {
     const busy = Number(m.memo['busyNights'] ?? 0);
     if (busy <= 0) continue;
@@ -131,7 +133,7 @@ export function night(state: GameState): void {
       continue;
     }
     if (exhaustedBotch(ctx, m)) continue;
-    resolveAction(ctx, m, { monsterId: m.id, kind: m.assignedAction, slot: 'night' });
+    resolveAction(ctx, m, { monsterId: m.id, kind: m.assignedAction, slot: 'night', ...(m.assignedTarget ? { target: m.assignedTarget } : {}) });
   }
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onNight?.(ctx, m);
   maybeFight(ctx);

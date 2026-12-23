@@ -252,6 +252,8 @@ button.primary:disabled { opacity: 0.4; cursor: default; background: var(--text)
 .tile input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dayslot { align-self: center; }
 .dayslot select { font-size: var(--text-sm); }
+.target { align-self: center; }
+.target select { font-size: var(--text-sm); max-width: 100%; }
 .hints { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-14); font-size: var(--text-sm); font-style: italic; color: var(--warn-text); }
 .hints:empty { display: none; }
 .hints li::before { content: '✕ '; font-style: normal; font-size: var(--text-2xs); opacity: 0.8; }
