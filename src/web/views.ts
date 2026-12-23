@@ -5,6 +5,8 @@
 import { BALANCE } from '../sim/balance.ts';
 import { CATALOGUE } from '../sim/build.ts';
 import type { Forecast } from '../sim/forecast.ts';
+import { pendingBeat } from '../sim/arcs.ts';
+import { endingTitle, epilogue } from '../sim/endings.ts';
 import { pairs, standing, type Standing } from '../sim/bonds.ts';
 import { roomExposure } from '../sim/house.ts';
 import { TARGET_KIND } from '../sim/targets.ts';
@@ -63,10 +65,15 @@ export const ACTION_LABELS: Record<ActionKind, string> = {
 
 /** What story would fire if this draft were confirmed: a clone at dusk with the assignments applied. */
 export function previewStory(state: GameState, d: Draft): Story | undefined {
+  return previewStories(state, d)[0];
+}
+
+/** The one-off story and the arc beat (MM-57) that would play at the next dusk. */
+export function previewStories(state: GameState, d: Draft): Story[] {
   const clone = structuredClone(state);
   clone.night += 1;
   for (const m of clone.monsters) m.assignedAction = d.night[m.id] ?? null;
-  return pendingStory(clone);
+  return [pendingStory(clone), pendingBeat(clone)].filter((x): x is Story => x !== undefined);
 }
 
 /* ---------- header and settings ---------- */
@@ -377,23 +384,25 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts
           h('ul', { class: 'hints' }, hints.map((t) => h('li', null, t))),
         );
       });
-  const story = ended ? undefined : previewStory(state, draft);
+  const stories = ended ? [] : previewStories(state, draft);
+  const ending = ended && state.ending ? state.ending : undefined;
   let seedValue = state.options.seed;
   const left = h(
     'div',
     { class: 'plan-main' },
-    ...panelTitle(ended ? 'Curtain' : 'At dusk', ended ? (state.status === 'won' ? 'The household survived.' : 'The manor has fallen.') : `The plan for night ${state.night + 1}`),
+    ...panelTitle(ended ? 'Curtain' : 'At dusk', ending ? `${endingTitle(ending)}.` : ended ? (state.status === 'won' ? 'The household survived.' : 'The manor has fallen.') : `The plan for night ${state.night + 1}`),
+    ending ? h('p', { class: 'epilogue', 'data-ending': ending }, epilogue(ending, state)) : null,
     rows,
     !ended && opts.forecast ? forecastView(opts.forecast, state.monsters) : null,
-    story
-      ? storyCard({
-          id: story.id,
-          title: story.title,
-          choices: story.choices.map((c) => ({ id: c.id, label: c.label })),
-          value: draft.choices[story.id] ?? story.choices[0]!.id,
-          onChange: (c) => ((draft.choices[story.id] = c), cb.onChange()),
-        })
-      : null,
+    stories.map((story) =>
+      storyCard({
+        id: story.id,
+        title: story.title,
+        choices: story.choices.map((c) => ({ id: c.id, label: c.label })),
+        value: draft.choices[story.id] ?? story.choices[0]!.id,
+        onChange: (c) => ((draft.choices[story.id] = c), cb.onChange()),
+      }),
+    ),
     h(
       'div',
       { class: 'controls' },

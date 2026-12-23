@@ -233,6 +233,21 @@ whatever the mood of the house, and a resident with a rival and no friend
 broods at dawn. Ten pair interactions (a late supper, a chewed chisel, a
 howling match, a serenade…) play out at night. The HUD lists every pair.
 
+### Arcs and endings
+
+With story events on, four arcs can run over several nights: a stray at the
+bins, a man with a notebook asking questions at the inn, a village wedding and
+a census. Each has three beats, two nights apart, shown as story cards on the
+plan; the first branch is always the cautious one, and what you choose early
+decides what later beats do (a fed stray will not take no for an answer; a
+bluff only works if he was charmed or the curtains were drawn). In plan JSON a
+beat is chosen like a story, keyed `arc.beat`: `"choices": { "stray.3": "adopt" }`.
+
+A run ends in one of eight ways, named on the end card with an epilogue:
+*The manor has fallen*, *Fled in the night*, *The household split*,
+*The village turned*, *Embraced by the village*, *Destitute*,
+*A quiet survival* or *The household survived*.
+
 ### Forecast and what the village knows
 
 While you plan, a forecast plays your drafted night fifty times on copies of

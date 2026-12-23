@@ -4,7 +4,10 @@
  * meant to play well; they are meant to stand for kinds of play the game must
  * reward or punish.
  */
+import { pendingBeat } from '../arcs.ts';
 import { catalogueItem } from '../build.ts';
+import { forecast } from '../forecast.ts';
+import { pendingStory } from '../stories.ts';
 import { isFullMoon } from '../context.ts';
 import { DEFAULT_PLAN, planForNight } from '../plan.ts';
 import { ignoredNeeds } from '../quirks.ts';
@@ -111,8 +114,39 @@ export const greedy: Strategy = (state) => {
   const build = shopping(state);
   const out: NightPlan = Object.keys(dayPlan).length > 0 ? { night, day: dayPlan } : { night };
   if (build.length > 0) out.build = build;
+  const choices = chooseBranches(state, out);
+  if (Object.keys(choices).length > 0) out.choices = choices;
   return out;
 };
+
+/** The story card and arc beat that the next dusk would show for this plan. */
+export function upcomingCards(state: GameState, plan: NightPlan) {
+  const next = structuredClone(state);
+  next.night += 1;
+  for (const m of next.monsters) m.assignedAction = plan.night[m.id] ?? null;
+  return [pendingStory(next), pendingBeat(next)].filter((x) => x !== undefined);
+}
+
+/** Samples per branch when the careful player weighs a story's options. */
+export const CHOICE_SAMPLES = 8;
+
+/** A careful player reads the story cards: pick each branch with the lowest forecast Suspicion. */
+export function chooseBranches(state: GameState, plan: NightPlan): Record<string, string> {
+  const cards = upcomingCards(state, plan);
+  const chosen: Record<string, string> = {};
+  for (const card of cards) {
+    if (card.choices.length < 2) continue;
+    let best = card.choices[0]!.id;
+    let bestScore = Infinity;
+    for (const c of card.choices) {
+      const f = forecast(state, { ...plan, choices: { ...chosen, [card.id]: c.id } }, CHOICE_SAMPLES);
+      const score = f.suspicion.likely + 100 * f.chance.lost;
+      if (score < bestScore) [best, bestScore] = [c.id, score];
+    }
+    chosen[card.id] = best;
+  }
+  return chosen;
+}
 
 export const STRATEGIES: Record<string, Strategy> = {
   /** Assigns nothing, ever. */
@@ -120,14 +154,26 @@ export const STRATEGIES: Record<string, Strategy> = {
   /** Everyone keeps the curtains drawn, every night. */
   allLieLow: (state) => everyone(state, 'lieLow'),
   /** Anything at all. */
-  random: (state, bot) => ({
-    night: Object.fromEntries(state.monsters.map((m) => [m.id, ACTION_KINDS[Math.floor(nextFloat(bot.rng) * ACTION_KINDS.length)]!])),
-  }),
+  random: (state, bot) => {
+    const plan: NightPlan = { night: Object.fromEntries(state.monsters.map((m) => [m.id, ACTION_KINDS[Math.floor(nextFloat(bot.rng) * ACTION_KINDS.length)]!])) };
+    const choices: Record<string, string> = {};
+    for (const card of upcomingCards(state, plan)) choices[card.id] = card.choices[Math.floor(nextFloat(bot.rng) * card.choices.length)]!.id;
+    return Object.keys(choices).length > 0 ? { ...plan, choices } : plan;
+  },
   /** Everyone out on the town, every night. */
   reckless: (state) => everyone(state, 'socialise'),
   greedy,
   /** The rotation `pnpm play` uses when no plan is given, cycled for long runs. */
-  default: (state) => planForNight(DEFAULT_PLAN, (state.night % DEFAULT_PLAN.nights.length) + 1),
+  default: (state) => {
+    const plan = structuredClone(planForNight(DEFAULT_PLAN, (state.night % DEFAULT_PLAN.nights.length) + 1));
+    // anyone the rotation does not know (a stray taken in, MM-57) is looked after
+    for (const m of state.monsters) {
+      if (m.id in plan.night) continue;
+      const worst = worstNeed(m);
+      plan.night[m.id] = worst ? TENDS[worst]! : 'coverJob';
+    }
+    return plan;
+  },
 };
 
 export type StrategyName = keyof typeof STRATEGIES;

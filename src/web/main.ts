@@ -1,4 +1,5 @@
 /** Web client entry: wires the sim to the stage, HUD, plan, diary and bestiary. */
+import { endingTitle } from '../sim/endings.ts';
 import { forecast } from '../sim/forecast.ts';
 import { mostExposedRoom, roomExposure } from '../sim/house.ts';
 import { setLocale, type Locale } from '../sim/i18n.ts';
@@ -246,8 +247,10 @@ class App {
     this.draft.choices = {};
     this.draft.targets = {};
     for (const m of this.state.monsters) if (!(m.id in this.draft.night)) this.draft.night[m.id] = 'lieLow';
-    if (this.state.status === 'won') this.showCard({ title: 'The Household Survived', subtitle: `${this.state.night} nights · Suspicion ${this.state.village.suspicion}` }, Infinity);
-    if (this.state.status === 'lost') this.showCard({ title: 'The Manor Has Fallen', subtitle: `night ${this.state.night} · the mob is at the door` }, Infinity);
+    if (this.state.status !== 'running') {
+      const title = this.state.ending ? endingTitle(this.state.ending) : this.state.status === 'won' ? 'The Household Survived' : 'The Manor Has Fallen';
+      this.showCard({ title, subtitle: `${this.state.night} nights · Suspicion ${this.state.village.suspicion}` }, Infinity);
+    }
     this.renderAll();
   }
 

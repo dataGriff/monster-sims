@@ -315,6 +315,10 @@ export interface GameState {
   stories: { fired: string[]; lastNight: number };
   /** What each pair of residents thinks of each other, -100 to 100, keyed "a|b" (MM-56). */
   bonds: Record<string, number>;
+  /** Multi-night story arcs in progress or finished (MM-57). */
+  arcs: Record<string, import('./arcs.ts').ArcState>;
+  /** How the run ended, once it has (MM-57). */
+  ending?: import('./endings.ts').Ending;
   log: Event[];
   status: GameStatus;
 }

@@ -1,3 +1,5 @@
+import { maybeBeat } from './arcs.ts';
+import { decideEnding, endingTitle, epilogue } from './endings.ts';
 import { bondsAfterNight, brooding, initialBonds } from './bonds.ts';
 import { resolveAction } from './actions.ts';
 import { maybeFight, maybeRogueNight, moveOuts, recomputeHouseholdAnger } from './anger.ts';
@@ -63,6 +65,7 @@ export function createGame(options: GameOptions): GameState {
     rng: createRng(options.seed),
     monsters,
     bonds: initialBonds(monsters),
+    arcs: {},
     house: createHouse(options.household ?? []),
     village: createVillage(
       options.suspicion ?? (options.difficulty ? tuning({ options } as GameState).startingSuspicion : undefined),
@@ -121,6 +124,8 @@ export function dusk(state: GameState, plan: NightPlan): void {
   for (const m of state.monsters) for (const q of quirkHooks(m)) q.onDusk?.(ctx, m);
   maybeRogueNight(ctx);
   neglectAtDusk(ctx);
+  // after the neglect checks, so an arc's comforts count from tomorrow (MM-57)
+  maybeBeat(ctx, plan);
 }
 
 /** Night: resolve every queued action in household order, then night-time quirks. */
@@ -373,6 +378,9 @@ function emitSummary(ctx: Ctx): void {
   const broken = state.house.furniture.filter((f) => f.broken).length;
   const allies = state.village.allies;
   const outcome = state.status === 'won' ? tr('loop.summary.survived') : tr('loop.summary.fell');
+  const ending = decideEnding(state);
+  state.ending = ending;
+  emit(ctx, 'ending', `${endingTitle(ending)}. ${epilogue(ending, state)}`, { data: { ending } });
   const allyText = allies.length > 0 ? tr('loop.text.6', { v: allies.join(', ') }) : tr('loop.text.7');
   emit(
     ctx,
@@ -386,6 +394,7 @@ function emitSummary(ctx: Ctx): void {
         householdAnger: state.house.householdAnger,
         brokenFurniture: broken,
         allies: allies.length,
+        ending,
       },
     },
   );

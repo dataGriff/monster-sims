@@ -34,7 +34,7 @@ export const BANDS: Band[] = [
   { strategy: 'greedy', difficulty: 'gentle', nights: 7, min: 0.8, why: 'gentle forgives a sensible player' },
   { strategy: 'greedy', difficulty: 'harsh', nights: 7, min: 0.4, why: 'harsh is harder but fair' },
   // MM-53: long runs. Below the issue's target (55% at 14, 40% at 28); these are floors against regression.
-  { strategy: 'greedy', difficulty: 'standard', nights: 14, min: 0.15, why: 'a fortnight is survivable with care (target 55%)' },
+  { strategy: 'greedy', difficulty: 'standard', nights: 14, min: 0.3, why: 'a fortnight is survivable with care, reading the story cards (target 55%)' },
   { strategy: 'idle', difficulty: 'standard', nights: 28, max: 0.25, why: 'neglect still loses a long run' },
   { strategy: 'allLieLow', difficulty: 'standard', nights: 28, max: 0.25, why: 'hiding still loses a long run' },
   // MM-56: the household has a life of its own.

@@ -23,6 +23,8 @@ export const TRACKED = [
   'blackout',
   'pairEvent',
   'bondChanged',
+  'arc',
+  'joined',
 ] as const;
 
 export interface RunSpec {
