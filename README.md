@@ -248,6 +248,33 @@ A run ends in one of eight ways, named on the end card with an epilogue:
 *The village turned*, *Embraced by the village*, *Destitute*,
 *A quiet survival* or *The household survived*.
 
+### Score, records and sharing
+
+A finished run is scored (`src/sim/score.ts`): 100 a night survived, 3 for
+every point of Suspicion under 100 at the end, 60 a resident still at home,
+−80 for each one lost, 40 an ally, and a bonus for the ending, then ×0.8 on
+gentle and ×1.35 on harsh. The end of the plan shows the breakdown, an
+epitaph and a share link.
+
+The browser keeps a local record: the last fifty runs, personal bests by
+difficulty, the best score for each daily challenge, and 21 achievements
+(`src/sim/achievements.ts`). New players start with the Count, the Wolf Man
+and the Golem; the other residents, the four defences and the valley are
+unlocked by achievements (each locked item says which), or all at once with
+**Everything unlocked**.
+
+The run saves itself after every night; on the next visit you can carry on or
+start afresh. There are three save slots, and saves can be exported to and
+imported from JSON files. **Undo last night** replays the run without its
+last plan (once a night on harsh). Saves are versioned and carry a digest of
+the log they replay to; version 1 saves still load.
+
+The **daily challenge** takes its seed, household, setting and difficulty
+from the date, so everyone gets the same run. A **share link** packs the
+seed, the options and every plan into the URL fragment (a 28-night run is
+well under 2000 characters); opening one plays the run back night by night
+with play, pause and step.
+
 ### Forecast and what the village knows
 
 While you plan, a forecast plays your drafted night fifty times on copies of
@@ -340,12 +367,18 @@ src/sim/            pure simulation
   stories.ts        twenty story events
   difficulty.ts     presets, run lengths, sandbox
   plan.ts           default plans and plan-file parsing
-  save.ts           save/load by replay
+  save.ts           versioned save/load by replay, log digests, undo
+  score.ts          the end-of-run score and epitaph
+  achievements.ts   achievements and what they unlock
+  daily.ts          the daily challenge from the date
+  share.ts          packing a run into a link and back
   i18n.ts, strings/ the string tables
   loop.ts           dusk / night / dawn / day, runNight, runGame, play
 src/cli/            text-mode runner, telemetry, i18n report
 src/web/            browser client
   viewmodel.ts      pure state → view mapping (sprites, HUD, risk hints)
+  profile.ts        local history, bests, achievements, autosave and slots
+  runs.ts           new-run setup, daily, saves, records, score, replay views
   render.ts         the stage: composes the art into one frame, returns hit boxes
   art/              palette, stage projection, figures, furniture, scenery,
                     post effects and bestiary copy

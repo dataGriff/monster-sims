@@ -332,9 +332,21 @@ export interface PlanCallbacks {
   onChange: () => void;
   onRun: () => void;
   onNewRun: (seed: number) => void;
+  /** MM-61: replay the run without its last night. */
+  onUndo?: () => void;
 }
 
-export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts: { forecast?: Forecast | null } = {}): VNode {
+export interface PlanOptions {
+  forecast?: Forecast | null;
+  /** MM-58: catalogue items not yet unlocked, with the reason shown. */
+  locked?: ReadonlyMap<string, string>;
+  /** MM-58: the score panel shown at the curtain. */
+  end?: VNode | null;
+  /** MM-61: why undo is unavailable, or null when it is. */
+  undoBlocked?: string | null;
+}
+
+export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts: PlanOptions = {}): VNode {
   const ended = state.status !== 'running';
   const rows = ended
     ? []
@@ -392,6 +404,7 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts
     { class: 'plan-main' },
     ...panelTitle(ended ? 'Curtain' : 'At dusk', ending ? `${endingTitle(ending)}.` : ended ? (state.status === 'won' ? 'The household survived.' : 'The manor has fallen.') : `The plan for night ${state.night + 1}`),
     ending ? h('p', { class: 'epilogue', 'data-ending': ending }, epilogue(ending, state)) : null,
+    ended ? (opts.end ?? null) : null,
     rows,
     !ended && opts.forecast ? forecastView(opts.forecast, state.monsters) : null,
     stories.map((story) =>
@@ -407,6 +420,7 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts
       'div',
       { class: 'controls' },
       button({ label: ended ? 'Run over' : 'Run the night', primary: true, disabled: ended, onClick: cb.onRun }),
+      cb.onUndo ? button({ label: 'Undo last night', ariaLabel: opts.undoBlocked ? `Undo last night (${opts.undoBlocked})` : 'Undo last night', disabled: state.night === 0 || !!opts.undoBlocked, onClick: cb.onUndo }) : null,
       h('span', { class: 'spacer' }),
       h('label', { class: 'seed', for: 'new-seed' }, 'Seed'),
       h('input', { type: 'number', id: 'new-seed', class: 'seed-input', value: String(state.options.seed), onChange: (ev: Event) => (seedValue = Number((ev.target as HTMLInputElement).value) || 1) }),
@@ -431,15 +445,16 @@ export function planView(state: GameState, draft: Draft, cb: PlanCallbacks, opts
                 : item.kind === 'favour'
                   ? false
                   : state.house.furniture.some((f) => f.id === item.id && !f.broken);
+        const lock = opts.locked?.get(item.id);
         return catalogueItem({
           id: item.id,
-          name: item.name,
+          name: lock ? `${item.name} (${lock})` : item.name,
           cost: item.cost,
           blurb: item.blurb,
           owned,
           affordable: item.cost <= state.house.coin,
           checked: draft.build.includes(item.id),
-          disabled: ended,
+          disabled: ended || !!lock,
           onChange: (on) => ((draft.build = on ? [...draft.build, item.id] : draft.build.filter((x) => x !== item.id)), cb.onChange()),
         });
       }),
@@ -469,7 +484,7 @@ export function diaryView(events: readonly SimEvent[], reveal: number, accents: 
 
 /* ---------- bestiary ---------- */
 
-export function bestiaryView(met: ReadonlySet<Archetype>, artefacts: readonly string[] = []): VNode {
+export function bestiaryView(met: ReadonlySet<Archetype>, artefacts: readonly string[] = [], lockNotes: ReadonlyMap<Archetype, string> = new Map()): VNode {
   return fragment(
     h('header', { class: 'guide-head' }, eyebrow('A field guide to'), h('h2', null, 'The Household Monsters of the Valley'), h('p', { class: 'guide-count' }, `${met.size} of ${PLAYABLE.length} plates observed`)),
     h(
@@ -478,7 +493,7 @@ export function bestiaryView(met: ReadonlySet<Archetype>, artefacts: readonly st
       PLAYABLE.map((a, i) => {
         const number = `Plate ${romanNumeral(i + 1)}`;
         const accent = ACCENTS[a] ?? BONE;
-        if (!met.has(a)) return lockedPlate(number, a, accent);
+        if (!met.has(a)) return lockedPlate(number, a, accent, lockNotes.get(a));
         const m = createArchetype(a);
         const copy = PLATES[a as keyof typeof PLATES];
         return plate({

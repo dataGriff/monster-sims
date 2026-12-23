@@ -1,0 +1,52 @@
+{
+  "save": {
+    "version": 1,
+    "options": {
+      "seed": 7,
+      "stories": true,
+      "nightsToSurvive": 7
+    },
+    "plans": [
+      {
+        "night": {
+          "count": "coverJob",
+          "wolfman": "coverJob",
+          "golem": "coverJob"
+        }
+      },
+      {
+        "night": {
+          "count": "coverJob",
+          "wolfman": "coverJob",
+          "golem": "sleep"
+        },
+        "choices": {
+          "stray.1": "shoo"
+        }
+      },
+      {
+        "night": {
+          "count": "feed",
+          "wolfman": "feed",
+          "golem": "coverJob"
+        }
+      },
+      {
+        "night": {
+          "count": "gameNight",
+          "wolfman": "gameNight",
+          "golem": "gameNight"
+        }
+      },
+      {
+        "night": {
+          "count": "sleep",
+          "wolfman": "coverJob",
+          "golem": "coverJob"
+        }
+      }
+    ]
+  },
+  "logLength": 66,
+  "digest": "c20c01d9"
+}

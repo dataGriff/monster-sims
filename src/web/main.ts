@@ -1,11 +1,20 @@
 /** Web client entry: wires the sim to the stage, HUD, plan, diary and bestiary. */
+import { UNLOCKS, unlocked } from '../sim/achievements.ts';
+import { CATALOGUE } from '../sim/build.ts';
+import { dailyOptions, dayKey } from '../sim/daily.ts';
 import { endingTitle } from '../sim/endings.ts';
+import { loadGame, parseSave, saveGame, withoutLastNight, type SaveFile } from '../sim/save.ts';
+import { epitaph, scoreRun } from '../sim/score.ts';
+import { decodeRun, encodeRun } from '../sim/share.ts';
 import { forecast } from '../sim/forecast.ts';
 import { mostExposedRoom, roomExposure } from '../sim/house.ts';
 import { setLocale, type Locale } from '../sim/i18n.ts';
 import { createGame, runNight } from '../sim/loop.ts';
 import { PLAYABLE, VALLEY_HOUSEHOLD } from '../sim/monsters.ts';
-import type { Archetype, Difficulty, Event, GameState, Setting } from '../sim/types.ts';
+import type { Archetype, Difficulty, Event, GameOptions, GameState, NightPlan, Setting } from '../sim/types.ts';
+import { mount } from './kit/h.ts';
+import { autosave, clearAutosave, loadProfile, readSave, recordRun, resumable, saveProfile, saveToSlot, slots, KEYS, type Profile, type Store } from './profile.ts';
+import { continueView, endView, lockedBy, replayView, runsView, type Setup } from './runs.ts';
 import { paintNoise, type Card } from './art/post.ts';
 import { MOTION, defaultTheme, motion } from './design/tokens.ts';
 import { STAGE_H, STAGE_W, drawScene, hitTest, type HitBox, type Scene } from './render.ts';
@@ -29,6 +38,19 @@ import { accentFor, daylight, moonPhase, spriteStates, type Sprite } from './vie
 type Phase = 'dusk' | 'night' | 'day';
 
 const NOISE = 128;
+
+/** localStorage when it works, otherwise a map that lasts the session. */
+function safeStore(): Store {
+  try {
+    const probe = '__mm_probe__';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return localStorage;
+  } catch {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+  }
+}
 
 function optionsFromUrl(): Parameters<typeof createGame>[0] {
   const q = new URLSearchParams(location.search);
@@ -77,6 +99,19 @@ class App {
   noise: HTMLCanvasElement | undefined;
   keyart: boolean;
   layout;
+  store: Store = safeStore();
+  profile: Profile;
+  setup: Setup;
+  /** A resumable autosave waiting for Continue or New run (MM-61). */
+  pending: GameState | null = null;
+  /** Playing back a shared run (MM-59). */
+  replay: { save: SaveFile; playing: boolean } | null = null;
+  /** Score, new achievements and share link once the run is over (MM-58). */
+  endInfo: { score: ReturnType<typeof scoreRun>; fresh: string[]; link: string; epitaph: string } | null = null;
+  /** The day of the daily challenge being played, if it is one. */
+  daily: string | undefined;
+  /** On harsh, the night an undo was last used (one per night). */
+  undoNight = -1;
 
   constructor(root: HTMLElement) {
     this.keyart = new URLSearchParams(location.search).get('keyart') === '1';
@@ -84,14 +119,23 @@ class App {
     const moreContrast = window.matchMedia?.('(prefers-contrast: more)').matches ?? false;
     this.settings = loadSettings(reduced, defaultTheme(moreContrast));
     this.layout = buildLayout(root);
-    this.state = createGame(optionsFromUrl());
+    this.profile = loadProfile(this.store);
+    const initial = optionsFromUrl();
+    this.setup = { household: initial.household ?? ['count', 'wolfman', 'golem'], setting: initial.setting ?? 'manor', difficulty: initial.difficulty ?? 'standard', nights: initial.nightsToSurvive ?? 7, seed: initial.seed };
+    this.state = createGame(initial);
     this.draft = emptyDraft(this.state);
+    if (location.hash.startsWith('#run=')) {
+      this.openLink();
+    } else if (!new URLSearchParams(location.search).has('seed') && !this.keyart) {
+      this.pending = resumable(this.store)?.state ?? null;
+    }
     this.noise = this.makeNoise();
     this.applySettings();
     this.renderAll();
     this.showCard({ title: 'Monster Manor', subtitle: 'a household of monsters · a village that watches' }, this.keyart ? Infinity : MOTION.titleHold);
     if (this.keyart) document.body.classList.add('keyart');
     window.addEventListener('keydown', (ev) => this.onKey(ev));
+    window.addEventListener('hashchange', () => location.hash.startsWith('#run=') && this.openLink());
     this.layout.canvas.addEventListener('pointermove', (ev) => this.onHover(ev));
     this.layout.canvas.addEventListener('pointerleave', () => {
       this.layout.tooltip.hidden = true;
@@ -159,20 +203,75 @@ class App {
       },
     });
     renderHud(hud, s);
-    const showForecast = this.settings.forecast && s.status === 'running' && this.phase === 'dusk' && this.timer === null;
-    renderPlan(
-      plan,
-      s,
-      this.draft,
-      {
-        onChange: () => this.renderAll(),
-        onRun: () => this.runNight(),
-        onNewRun: (seed) => this.newRun(seed),
-      },
-      showForecast ? forecast(s, draftToPlan(this.draft)) : null,
-    );
+    if (this.pending) {
+      const waiting = this.pending;
+      mount(plan, continueView(waiting, { onContinue: () => this.resume(waiting), onNew: () => ((this.pending = null), clearAutosave(this.store), this.renderAll()) }));
+    } else if (this.replay) {
+      const r = this.replay;
+      mount(
+        plan,
+        replayView(
+          { night: s.night, total: r.save.plans.length, playing: r.playing, seed: s.options.seed },
+          {
+            onPlay: () => ((r.playing = true), this.replayStep()),
+            onPause: () => ((r.playing = false), this.renderAll()),
+            onStep: () => this.replayStep(),
+            onRestart: () => this.startReplay(r.save),
+            onExit: () => this.exitReplay(),
+          },
+        ),
+      );
+    } else {
+      const showForecast = this.settings.forecast && s.status === 'running' && this.phase === 'dusk' && this.timer === null;
+      const open = unlocked(this.profile.achievements, this.profile.everything);
+      const locked = new Map<string, string>();
+      for (const item of CATALOGUE) {
+        if (item.kind === 'defence' && !open.defences.has(item.defence!)) locked.set(item.id, lockedBy(UNLOCKS.find((u) => u.kind === 'defence' && u.defence === item.defence)));
+      }
+      const e = this.endInfo;
+      renderPlan(
+        plan,
+        s,
+        this.draft,
+        {
+          onChange: () => this.renderAll(),
+          onRun: () => this.runNight(),
+          onNewRun: (seed) => this.newRun(seed),
+          onUndo: () => this.undo(),
+        },
+        {
+          forecast: showForecast ? forecast(s, draftToPlan(this.draft)) : null,
+          locked,
+          end: e ? endView({ state: s, score: e.score, fresh: e.fresh, link: e.link, epitaph: e.epitaph }, { onCopy: () => void navigator.clipboard?.writeText(e.link) }) : null,
+          undoBlocked: this.undoBlocked(),
+        },
+      );
+    }
     renderTicker(this.layout.ticker, this.shown, this.reveal, this.accents());
-    renderBestiary(this.layout.bestiary, s, this.met);
+    const today = dayKey(new Date());
+    mount(
+      this.layout.runs,
+      runsView(
+        { setup: this.setup, profile: this.profile, slots: slots(this.store), today, daily: dailyOptions(today) },
+        {
+          onChange: () => this.renderAll(),
+          onStart: () => this.startRun({ seed: Math.floor(Math.random() * 999_999) + 1, household: this.setup.household, setting: this.setup.setting, difficulty: this.setup.difficulty, nightsToSurvive: this.setup.nights, stories: true }),
+          onDaily: () => this.startRun(dailyOptions(today), today),
+          onSaveSlot: (n) => (saveToSlot(this.store, n, this.state, `Slot ${n}`, new Date().toISOString()), this.renderAll()),
+          onLoadSlot: (n) => {
+            const save = readSave(this.store, KEYS.slot(n));
+            if (save) this.loadSave(save);
+          },
+          onExport: () => this.exportSave(),
+          onImport: (file) => void file.text().then((text) => this.loadSave(parseSave(JSON.parse(text)))),
+          onEverything: (on) => ((this.profile.everything = on), saveProfile(this.store, this.profile), this.renderAll()),
+        },
+      ),
+    );
+    const open = unlocked(this.profile.achievements, this.profile.everything);
+    const notes = new Map<Archetype, string>();
+    for (const u of UNLOCKS) if (u.kind === 'resident' && !open.residents.has(u.archetype)) notes.set(u.archetype, lockedBy(u));
+    renderBestiary(this.layout.bestiary, s, this.met, notes);
   }
 
   showCard(card: Omit<CardState, 'start' | 'hold'>, hold: number): void {
@@ -197,21 +296,119 @@ class App {
     const url = new URL(location.href);
     url.searchParams.set('seed', String(seed));
     history.replaceState(null, '', url);
-    this.state = createGame({ ...optionsFromUrl(), seed });
-    this.draft = emptyDraft(this.state);
-    this.phase = 'dusk';
-    this.shown = [];
-    this.reveal = 0;
-    this.renderAll();
+    this.begin(createGame({ ...optionsFromUrl(), seed }));
     this.showCard({ title: 'Monster Manor', subtitle: `a new household · seed ${seed}` }, MOTION.newRunHold);
   }
 
-  runNight(): void {
-    if (this.state.status !== 'running' || this.timer !== null) return;
+  /** Swap in a run and reset everything that belonged to the last one. */
+  begin(state: GameState, daily?: string): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    this.state = state;
+    this.draft = emptyDraft(state);
+    this.phase = state.status === 'running' ? 'dusk' : 'night';
+    this.shown = [];
+    this.reveal = 0;
+    this.endInfo = null;
+    this.daily = daily;
+    this.undoNight = -1;
+    this.pending = null;
+    this.renderAll();
+  }
+
+  /** MM-58/59: a run from the setup panel or the daily challenge, reflected in the URL. */
+  startRun(options: GameOptions, daily?: string): void {
+    const url = new URL(location.href);
+    url.hash = '';
+    url.searchParams.set('seed', String(options.seed));
+    url.searchParams.set('setting', options.setting ?? 'manor');
+    url.searchParams.set('difficulty', options.difficulty ?? 'standard');
+    url.searchParams.set('nights', String(options.nightsToSurvive ?? 7));
+    if (options.household) url.searchParams.set('household', options.household.join(','));
+    history.replaceState(null, '', url);
+    this.replay = null;
+    clearAutosave(this.store);
+    this.begin(createGame(options), daily);
+    this.showCard({ title: daily ? 'Daily challenge' : 'Monster Manor', subtitle: daily ?? `a new household · seed ${options.seed}` }, MOTION.newRunHold);
+  }
+
+  resume(state: GameState): void {
+    this.begin(state);
+    this.showCard({ title: `Night ${state.night + 1}`, subtitle: 'welcome back' }, MOTION.newRunHold);
+  }
+
+  loadSave(save: SaveFile): void {
+    this.replay = null;
+    this.begin(loadGame(save));
+    autosave(this.store, this.state, new Date().toISOString());
+  }
+
+  exportSave(): void {
+    const blob = new Blob([JSON.stringify(saveGame(this.state, { name: `Seed ${this.state.options.seed}`, savedAt: new Date().toISOString() }), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `monster-manor-seed-${this.state.options.seed}-night-${this.state.night}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  /** MM-61: why undo is not available, or null. */
+  undoBlocked(): string | null {
+    if (this.timer !== null) return 'the night is still playing';
+    if (this.state.options.difficulty === 'harsh' && this.undoNight === this.state.night) return 'one undo a night on harsh';
+    return null;
+  }
+
+  undo(): void {
+    if (this.state.night === 0 || this.undoBlocked()) return;
+    const back = loadGame(withoutLastNight(saveGame(this.state)));
+    const daily = this.daily;
+    this.begin(back, daily);
+    this.undoNight = back.night;
+    autosave(this.store, back, new Date().toISOString());
+    this.showCard({ title: `Night ${back.night + 1}`, subtitle: 'the last night is undone' }, MOTION.newRunHold);
+  }
+
+  /** MM-59: open the run in the URL fragment as a replay; a bad link is dropped. */
+  openLink(): void {
+    try {
+      this.startReplay(decodeRun(decodeURIComponent(location.hash.slice(5))));
+    } catch {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+
+  /** MM-59: play a shared run back, night by night. */
+  startReplay(save: SaveFile): void {
+    this.replay = { save, playing: false };
+    this.begin(createGame(save.options));
+  }
+
+  replayStep(): void {
+    const r = this.replay;
+    if (!r || this.timer !== null) return;
+    const plan = r.save.plans[this.state.night];
+    if (!plan || this.state.status !== 'running') {
+      r.playing = false;
+      this.renderAll();
+      return;
+    }
+    this.runNight(plan);
+  }
+
+  exitReplay(): void {
+    const options = this.state.options;
+    this.replay = null;
+    this.startRun({ ...options });
+  }
+
+  runNight(planned?: NightPlan): void {
+    if (this.state.status !== 'running' || this.timer !== null || this.pending) return;
+    if (this.replay && !planned) return;
     const n = this.state.night + 1;
     const moon = moonPhase(n);
     this.showCard({ title: `Night ${n}`, subtitle: moon === 'full' ? 'the moon is full' : `the moon is ${moon}` }, MOTION.nightHold);
-    const events = runNight(this.state, draftToPlan(this.draft));
+    const events = runNight(this.state, planned ?? draftToPlan(this.draft));
     this.shown = [...events];
     this.reveal = 0;
     this.phase = 'night';
@@ -247,11 +444,23 @@ class App {
     this.draft.choices = {};
     this.draft.targets = {};
     for (const m of this.state.monsters) if (!(m.id in this.draft.night)) this.draft.night[m.id] = 'lieLow';
+    const now = new Date().toISOString();
     if (this.state.status !== 'running') {
       const title = this.state.ending ? endingTitle(this.state.ending) : this.state.status === 'won' ? 'The Household Survived' : 'The Manor Has Fallen';
-      this.showCard({ title, subtitle: `${this.state.night} nights · Suspicion ${this.state.village.suspicion}` }, Infinity);
+      const score = scoreRun(this.state);
+      this.showCard({ title, subtitle: `${this.state.night} nights · ${score.total} points` }, Infinity);
+      if (!this.replay) {
+        clearAutosave(this.store);
+        const { fresh, profile } = recordRun(this.store, this.state, now, this.daily);
+        this.profile = profile;
+        const link = `${location.origin}${location.pathname}#run=${encodeURIComponent(encodeRun(saveGame(this.state)))}`;
+        this.endInfo = { score, fresh, link, epitaph: epitaph(this.state, score) };
+      }
+    } else if (!this.replay) {
+      autosave(this.store, this.state, now);
     }
     this.renderAll();
+    if (this.replay?.playing) this.timer = window.setTimeout(() => ((this.timer = null), this.replayStep()), motion('revealDelay', this.settings.motion) * 4);
   }
 
   onKey(ev: KeyboardEvent): void {

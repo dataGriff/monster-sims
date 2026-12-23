@@ -310,7 +310,7 @@ export function plate(p: PlateProps): VNode {
   );
 }
 
-export function lockedPlate(number: string, archetype: string, accent: string): VNode {
+export function lockedPlate(number: string, archetype: string, accent: string, note?: string): VNode {
   return h(
     'article',
     { class: 'plate locked' },
@@ -318,6 +318,7 @@ export function lockedPlate(number: string, archetype: string, accent: string): 
     portrait(archetype, accent, 132, 'shadow', 'An unidentified silhouette'),
     h('h3', null, 'Not yet observed'),
     h('p', { class: 'latin' }, 'Species incerta'),
+    note ? h('p', { class: 'unlock-note' }, note) : null,
   );
 }
 

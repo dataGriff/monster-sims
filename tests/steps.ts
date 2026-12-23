@@ -158,3 +158,9 @@ export function befriend(state: GameState, townieId: string, stage: Relationship
 export function townie(state: GameState, id: string) {
   return getTownie(state.village, id);
 }
+
+/** An in-memory stand-in for localStorage. */
+export function memoryStore(): { data: Map<string, string>; getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+}

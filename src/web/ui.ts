@@ -6,8 +6,7 @@
 import type { ActionKind, Archetype, Event, GameState, NightPlan } from '../sim/types.ts';
 import { THEME_LABELS, type ThemeName } from './design/tokens.ts';
 import { mount } from './kit/h.ts';
-import type { Forecast } from '../sim/forecast.ts';
-import { bestiaryView, diaryView, headerView, hudView, planView, type Draft, type HeaderCallbacks, type Keys, type PlanCallbacks, type Settings } from './views.ts';
+import { bestiaryView, diaryView, headerView, hudView, planView, type Draft, type HeaderCallbacks, type Keys, type PlanCallbacks, type PlanOptions, type Settings } from './views.ts';
 
 export { ACTION_LABELS, previewStory } from './views.ts';
 export type { Draft, Keys, PlanCallbacks, Settings } from './views.ts';
@@ -46,6 +45,7 @@ export interface Layout {
   hud: HTMLElement;
   plan: HTMLElement;
   ticker: HTMLElement;
+  runs: HTMLElement;
   bestiary: HTMLElement;
 }
 
@@ -67,8 +67,9 @@ export function buildLayout(root: HTMLElement): Layout {
   const plan = make('section', { class: 'plan', 'aria-label': 'Dusk plan' });
   const ticker = make('section', { class: 'diary', 'aria-label': 'Night diary', 'aria-live': 'polite' });
   const bestiary = make('section', { class: 'bestiary', 'aria-label': 'Bestiary' });
-  root.append(header, stage, hud, plan, ticker, bestiary);
-  return { header, stage, canvas, caption, tooltip, hud, plan, ticker, bestiary };
+  const runs = make('section', { class: 'runs', 'aria-label': 'Runs and saves' });
+  root.append(header, stage, hud, plan, ticker, runs, bestiary);
+  return { header, stage, canvas, caption, tooltip, hud, plan, ticker, runs, bestiary };
 }
 
 /* ---------- settings ---------- */
@@ -149,8 +150,8 @@ export function renderHud(target: HTMLElement, state: GameState): void {
   mount(target, hudView(state));
 }
 
-export function renderPlan(target: HTMLElement, state: GameState, draft: Draft, cb: PlanCallbacks, forecast: Forecast | null = null): void {
-  mount(target, planView(state, draft, cb, { forecast }));
+export function renderPlan(target: HTMLElement, state: GameState, draft: Draft, cb: PlanCallbacks, opts: PlanOptions = {}): void {
+  mount(target, planView(state, draft, cb, opts));
 }
 
 export function renderTicker(target: HTMLElement, events: readonly Event[], reveal: number, accents: ReadonlyMap<string, string> = new Map()): void {
@@ -158,7 +159,7 @@ export function renderTicker(target: HTMLElement, events: readonly Event[], reve
   target.scrollTop = target.scrollHeight;
 }
 
-export function renderBestiary(target: HTMLElement, state: GameState, met: Set<Archetype>): void {
+export function renderBestiary(target: HTMLElement, state: GameState, met: Set<Archetype>, lockNotes: ReadonlyMap<Archetype, string> = new Map()): void {
   recordMet(state, met);
-  mount(target, bestiaryView(met, state.house.furniture.filter((f) => f.artefact).map((f) => f.name)));
+  mount(target, bestiaryView(met, state.house.furniture.filter((f) => f.artefact).map((f) => f.name), lockNotes));
 }

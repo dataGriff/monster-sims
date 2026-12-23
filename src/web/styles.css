@@ -42,6 +42,7 @@ p { margin: 0; }
     'stage hud'
     'plan plan'
     'diary diary'
+    'runs runs'
     'guide guide';
   gap: var(--space-14);
   padding: var(--space-14) var(--gutter) var(--space-40);
@@ -54,6 +55,7 @@ p { margin: 0; }
 .plan { grid-area: plan; }
 .diary { grid-area: diary; }
 .bestiary { grid-area: guide; }
+.runs { grid-area: runs; }
 
 .hud, .plan, .diary {
   background: linear-gradient(180deg, var(--surface), var(--surface-end));
@@ -355,7 +357,7 @@ body.keyart .caption { display: none; }
 
 
 @media (max-width: 1000px) {
-  .app { grid-template-columns: 1fr; grid-template-areas: 'mast' 'stage' 'hud' 'plan' 'diary' 'guide'; }
+  .app { grid-template-columns: 1fr; grid-template-areas: 'mast' 'stage' 'hud' 'plan' 'diary' 'runs' 'guide'; }
   .plan { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
@@ -449,3 +451,33 @@ body.keyart .caption { display: none; }
 
 /* MM-57 endings */
 .epilogue { margin: 0 0 var(--space-12); font-style: italic; color: var(--text-muted); max-width: 60ch; }
+
+/* MM-58, MM-59, MM-61 runs, records, saves and replays */
+.runs-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-24); }
+.runs .residents { border: 1px solid var(--rule); padding: var(--space-6) var(--space-10); margin: 0 0 var(--space-8); display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-10); }
+.runs .residents legend { font-size: var(--text-xs); color: var(--text-muted); }
+.runs .locked label { color: var(--text-muted); }
+.runs .why { font-size: var(--text-2xs); }
+.runs .setup .setting, .runs .setup select { margin-bottom: var(--space-6); }
+.slots ul { list-style: none; padding: 0; margin: 0 0 var(--space-8); display: grid; gap: var(--space-4); }
+.slots li { display: flex; gap: var(--space-6); align-items: center; }
+.slot-label { flex: 1; font-size: var(--text-sm); }
+.slots .import { background: var(--sunken); border: 1px solid var(--rule-strong); padding: var(--space-4) var(--space-10); cursor: pointer; }
+.slots .import:hover, .slots input[type='file']:focus-visible + .import { border-color: var(--text); }
+.slots input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.records .history { margin: var(--space-6) 0 var(--space-10); padding-left: var(--space-18); font-size: var(--text-sm); }
+.achievements { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-4); font-size: var(--text-sm); }
+.achievements .locked { color: var(--text-muted); }
+.achievements .earned strong { color: var(--calm); }
+.achievements .opens { font-style: italic; }
+.unlock-note { font-size: var(--text-xs); font-style: italic; }
+.end { margin: 0 0 var(--space-12); }
+.score { border-collapse: collapse; min-width: 22em; margin-bottom: var(--space-8); }
+.score caption { text-align: left; font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.score th { text-align: left; font-weight: normal; padding: var(--space-2) var(--space-12) var(--space-2) 0; }
+.score td { text-align: right; font-variant-numeric: tabular-nums; }
+.score .total th, .score .total td { font-weight: bold; border-top: 1px solid var(--rule-strong); }
+.epitaph { font-style: italic; }
+.share { display: flex; gap: var(--space-6); align-items: center; flex-wrap: wrap; }
+.share input { flex: 1; min-width: 14em; font-size: var(--text-xs); }
+.replay p, .continue p { max-width: 60ch; }

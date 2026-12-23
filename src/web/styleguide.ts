@@ -6,7 +6,11 @@
 import { createGame, runNight } from '../sim/loop.ts';
 import { PLAYABLE, VALLEY_HOUSEHOLD } from '../sim/monsters.ts';
 import { DEFAULT_PLAN, planForNight } from '../sim/plan.ts';
+import { decideEnding } from '../sim/endings.ts';
+import { epitaph, scoreRun } from '../sim/score.ts';
 import type { GameState } from '../sim/types.ts';
+import { emptyProfile } from './profile.ts';
+import { continueView, endView, recordsView, replayView } from './runs.ts';
 import { drawFigure, figureHeight, type FigureStyle, type Pose } from './art/figures.ts';
 import { FIXTURES, FURNITURE, drawItemIcon } from './art/furniture.ts';
 import { INK, contrast, onAccent } from './art/palette.ts';
@@ -253,6 +257,24 @@ function stage(manor: GameState, valley: GameState): VNode {
   );
 }
 
+/* ---------- runs and records (MM-58, MM-59, MM-61) ---------- */
+
+function records(manor: GameState): VNode[] {
+  const done = createGame({ seed: 42, nightsToSurvive: 7 });
+  for (let n = 1; n <= 7 && done.status === 'running'; n++) runNight(done, planForNight(DEFAULT_PLAN, n));
+  done.ending ??= decideEnding(done);
+  const score = scoreRun(done);
+  const profile = { ...emptyProfile(), achievements: ['firstNight', 'adopted'], runs: [{ at: '2026-12-23T20:00:00Z', seed: 42, difficulty: 'standard' as const, nights: done.night, ending: score.ending, score: score.total, epitaph: epitaph(done, score) }] };
+  return [
+    h('h3', null, 'End of run: score, epitaph, new achievements, share link'),
+    h('div', { class: 'runs' }, endView({ state: done, score, fresh: ['firstNight'], link: 'https://example.test/#run=v2:42:7:…', epitaph: epitaph(done, score) }, { onCopy: noop })),
+    h('h3', null, 'Records and achievements'),
+    h('div', { class: 'runs' }, recordsView(profile)),
+    h('h3', null, 'Continue prompt and replay controls'),
+    h('div', { class: 'runs sg-row' }, continueView(manor, { onContinue: noop, onNew: noop }), replayView({ night: 3, total: 7, playing: false, seed: 42 }, { onPlay: noop, onPause: noop, onStep: noop, onRestart: noop, onExit: noop })),
+  ];
+}
+
 /* ---------- page ---------- */
 
 function build(): VNode[] {
@@ -260,7 +282,7 @@ function build(): VNode[] {
   runNight(manor, planForNight(DEFAULT_PLAN, 1));
   const valley = createGame({ seed: 7, setting: 'valley', household: [...VALLEY_HOUSEHOLD] });
   runNight(valley, { night: { gwyllgi: 'feed', cwnannwn: 'sleep', gwrach: 'lieLow' } });
-  const toc: Array<[string, string]> = [['colour', 'Colour'], ['scales', 'Scales'], ['components', 'Components'], ['icons', 'Icons'], ['figures', 'Residents'], ['furniture', 'Furniture'], ['stage', 'Stage']];
+  const toc: Array<[string, string]> = [['colour', 'Colour'], ['scales', 'Scales'], ['components', 'Components'], ['icons', 'Icons'], ['figures', 'Residents'], ['furniture', 'Furniture'], ['stage', 'Stage'], ['records', 'Records']];
   return [
     h('header', { class: 'sg-head' }, h('div', { class: 'wordmark' }, h('span', { class: 'wm-1' }, 'Monster'), h('span', { class: 'wm-2' }, 'Manor')), h('p', { class: 'meta' }, 'Style guide · generated from the code the game runs'), h('a', { class: 'guide-link', href: './index.html' }, 'Back to the game')),
     h('nav', { class: 'sg-toc', 'aria-label': 'Sections' }, toc.map(([id, label]) => h('a', { href: `#${id}` }, label))),
@@ -271,6 +293,7 @@ function build(): VNode[] {
     section('figures', 'Art', 'Residents', 'Every archetype in every pose (idle, walk, act, asleep) and style (stage, plate, shadow).', figures()),
     section('furniture', 'Art', 'Furniture and fixtures', 'The same drawers paint the stage and the build catalogue.', furniture()),
     section('stage', 'Art', 'Stage', 'drawScene() for representative nights, with animation and grain off.', stage(manor, valley)),
+    section('records', 'Views', 'Runs and records', 'src/web/runs.ts: the score breakdown, achievements and their unlocks, the continue prompt and the replay controls.', ...records(manor)),
   ];
 }
 
