@@ -16,6 +16,7 @@ import { drawFigure, type FigureStyle, type Pose } from '../src/web/art/figures.
 import { FIXTURES, FURNITURE, drawItemIcon } from '../src/web/art/furniture.ts';
 import { drawCard } from '../src/web/art/post.ts';
 import { ICONS, icon, type IconName } from '../src/web/kit/icons.ts';
+import { choreograph, frameAt, keyframes, stageStart, stagedScene } from '../src/web/choreo.ts';
 import { drawScene, type Scene } from '../src/web/render.ts';
 import { ACCENTS, daylight, moonPhase, spriteStates } from '../src/web/viewmodel.ts';
 import { recorder } from './canvas.ts';
@@ -91,6 +92,27 @@ describe('Feature: Visual regression', () => {
     const prints: Record<string, string> = {};
     for (const [name, scene] of Object.entries(scenes)) prints[name] = fingerprint((c) => drawScene(c, scene, 0, off));
     prints['title card'] = fingerprint((c) => drawCard(c, 960, 540, { title: 'Monster\nManor', subtitle: 'a household of monsters', alpha: 1, region: { x: 600, y: 120, w: 340 } }));
+    expect(prints).toMatchSnapshot();
+  });
+
+  it('Scenario: Choreographed night frames look as approved', () => {
+    const g = createGame({ seed: 42 });
+    g.night = 6;
+    const start = stageStart(g);
+    const cast = new Map(start.monsters.map((m) => [m.id, m]));
+    const events = runNight(g, { night: { count: 'socialise', wolfman: 'sleep', golem: 'repair' } });
+    const beats = choreograph(start, events, g);
+    const frames = keyframes(start, beats);
+    const sample = (kind: string, t: number) => {
+      const k = beats.findIndex((b) => b.kind === kind && (kind !== 'action' || b.moves.some((m) => m.from !== m.to)));
+      expect(k, kind).toBeGreaterThanOrEqual(0);
+      return { ...sceneOf(g, 'night', { moon: 'full' }), ...stagedScene(frameAt(frames, beats, k, t), cast, g.house.furniture) };
+    };
+    const off = { grain: false, motion: false };
+    const prints: Record<string, string> = {};
+    for (const [name, scene] of Object.entries({ 'walk, halfway': sample('action', 0.5), 'blackout, halfway': sample('blackout', 0.5), 'blackout, done': sample('blackout', 1), 'dawn suspicion, halfway': sample('suspicion', 0.5) })) {
+      prints[name] = fingerprint((c) => drawScene(c, scene, 0, off));
+    }
     expect(prints).toMatchSnapshot();
   });
 });

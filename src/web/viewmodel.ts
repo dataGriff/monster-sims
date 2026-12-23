@@ -55,6 +55,8 @@ export interface Sprite {
   pose: Pose;
   /** What they were last seen doing, for the tooltip. */
   caption: string;
+  /** MM-60: walking from another room (or the lane) to `room`, t from 0 to 1. */
+  travel?: { from: RoomId | 'out'; t: number };
 }
 
 function lastEventFor(events: readonly Event[], id: string): Event | undefined {

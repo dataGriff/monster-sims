@@ -247,6 +247,11 @@ export const MOTION = {
   newRunHold: 110,
   /** Fraction of the remaining distance the light eases each frame. */
   lightEase: 0.04,
+  /** Night choreography (MM-60): how long each kind of staged beat plays, in ms. */
+  beatQuiet: 420,
+  beatWalk: 900,
+  beatWreck: 1100,
+  beatMob: 1600,
 } as const;
 
 export const EASE = { standard: 'ease' } as const;

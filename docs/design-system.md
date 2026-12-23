@@ -60,6 +60,9 @@ whichever reads better on that accent; see `onAccent()`).
 The client reads its own timings (title-card holds, diary reveal, light
 easing) through `motion(key, animate)`, which returns the token or its
 reduced-motion equivalent.
+The night's staged beats (MM-60) are timed by `beatQuiet`, `beatWalk`,
+`beatWreck` and `beatMob`. With animation off every beat takes
+`revealStepReduced` and shows its end state without tweening.
 
 ## Themes
 

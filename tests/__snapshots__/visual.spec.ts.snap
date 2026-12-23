@@ -1,5 +1,14 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`Feature: Visual regression > Scenario: Choreographed night frames look as approved 1`] = `
+{
+  "blackout, done": "e8dc72a566d0486d (8491 calls)",
+  "blackout, halfway": "00f32edb2c9fc00d (8487 calls)",
+  "dawn suspicion, halfway": "90c0310448567e86 (8506 calls)",
+  "walk, halfway": "13bfad257ed14b3c (8486 calls)",
+}
+`;
+
 exports[`Feature: Visual regression > Scenario: Furniture, fixtures and catalogue icons look as approved 1`] = `
 {
   "armchair": "9062e106f9f7f357 (132 calls)",

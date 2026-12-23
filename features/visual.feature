@@ -15,3 +15,7 @@ Feature: Visual regression
 
   Scenario: The stage looks as approved
     Then dusk, night, day, a siege, the valley and a title card each match their approved fingerprint
+
+  Scenario: Choreographed night frames look as approved
+    Given a full-moon night acted out on stage (MM-60)
+    Then a walk, the blackout halfway and done, and the dawn count each match their approved fingerprint

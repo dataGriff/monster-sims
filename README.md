@@ -57,7 +57,12 @@ mirror the CLI: `seed`, `household`, `setting`, `difficulty`, `nights`, `lang`,
 The stage is a leaning cutaway of the manor (cellar, two floors and the roof)
 drawn procedurally from state and events: each resident has their own
 silhouette and pose, sleepers lie on their beds, lit windows glow, and the
-village, the hunter and the mob watch from the lane. Hover a resident for
+village, the hunter and the mob watch from the lane. While the diary reveals
+a night, the stage acts it out (`src/web/choreo.ts`): residents walk to where
+they act, up and down the back stair and out of the gate; a rampage shakes
+the house and tips the furniture over; the mob marches up the lane; a village
+window flickers on when something is noticed. Every room but the one in play
+dims. Hover a resident for
 what they are doing. Around it sit the HUD, the dusk plan with live risk
 notes and tonight's story, the build catalogue, the night diary and a
 field-guide bestiary that fills in as you meet each monster.
@@ -377,6 +382,7 @@ src/sim/            pure simulation
 src/cli/            text-mode runner, telemetry, i18n report
 src/web/            browser client
   viewmodel.ts      pure state → view mapping (sprites, HUD, risk hints)
+  choreo.ts         a night's events as staged beats and keyframes
   profile.ts        local history, bests, achievements, autosave and slots
   runs.ts           new-run setup, daily, saves, records, score, replay views
   render.ts         the stage: composes the art into one frame, returns hit boxes

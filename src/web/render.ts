@@ -49,6 +49,73 @@ export interface Scene {
   card?: Card;
   /** MM-63: shade rooms by exposure and ring the room the hunter or mob would pick tonight. */
   overlay?: { target: RoomId | null };
+  /** MM-60: the night's choreography at this moment. */
+  stage?: StageEffects;
+}
+
+export interface StageEffects {
+  /** Dim every room but this one ('out' dims them all). */
+  focus: RoomId | 'out' | null;
+  /** Furniture tipping over, 0–1. */
+  tilt: Readonly<Record<string, number>>;
+  /** The mob's march up the lane, 0 (village) to 1 (gate). */
+  mob: number;
+  /** 0–1. */
+  shake: number;
+  /** 0–1: a village window flickering on. */
+  notice: number;
+}
+
+type Place = RoomId | 'out';
+interface WorldPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Where someone stands in a room, or on the lane. */
+export function standPoint(place: Place): WorldPoint {
+  if (place === 'out') return { x: 30.5, y: 1.4, z: 0 };
+  const b = ROOM_BOXES[place];
+  return { x: (b.x0 + b.x1) / 2, y: 1.1, z: b.z0 };
+}
+
+/** The back stair runs up the right-hand side of the house. */
+const STAIR_X = 22.6;
+
+/** A walk between two places: along the floor, up or down the back stair, out of the gate. */
+export function walkPath(from: Place, to: Place): WorldPoint[] {
+  const a = standPoint(from);
+  const b = standPoint(to);
+  if (a.z === b.z) return [a, b];
+  const gate = { x: 25.2, y: 1.2, z: 0 };
+  const pts: WorldPoint[] = [a];
+  if (from === 'out') pts.push(gate, { x: STAIR_X, y: 1.2, z: 0 });
+  else pts.push({ x: STAIR_X, y: 1.1, z: a.z });
+  if (to === 'out') pts.push({ x: STAIR_X, y: 1.2, z: 0 }, gate);
+  else pts.push({ x: STAIR_X, y: 1.1, z: b.z });
+  pts.push(b);
+  return pts.filter((p, i) => i === 0 || p.x !== pts[i - 1]!.x || p.z !== pts[i - 1]!.z || p.y !== pts[i - 1]!.y);
+}
+
+/** The point t (0–1) of the way along a walk, by distance. */
+export function walkPoint(from: Place, to: Place, t: number): WorldPoint {
+  const pts = walkPath(from, to);
+  const legs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i]!.x, p.z - pts[i]!.z, p.y - pts[i]!.y));
+  const total = legs.reduce((s, l) => s + l, 0);
+  if (total === 0) return pts[0]!;
+  let d = Math.max(0, Math.min(1, t)) * total;
+  for (let i = 0; i < legs.length; i++) {
+    const l = legs[i]!;
+    if (d <= l || i === legs.length - 1) {
+      const k = l === 0 ? 1 : Math.min(1, d / l);
+      const p = pts[i]!;
+      const q = pts[i + 1]!;
+      return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, z: p.z + (q.z - p.z) * k };
+    }
+    d -= l;
+  }
+  return pts.at(-1)!;
 }
 
 export interface RenderOptions {
@@ -290,12 +357,23 @@ function placeFurniture(id: RoomId, b: RoomBox, items: readonly Furniture[]): Pl
   return out;
 }
 
-function drawItem(c: Ctx, P: Projector, p: Placed, o: DrawOpts): void {
+function drawItem(c: Ctx, P: Projector, p: Placed, o: DrawOpts, tilt = 0): void {
   const spec = p.item.artefact ? FURNITURE['artefact']! : FURNITURE[p.item.id];
   const draw = spec?.draw;
   const opts = { ...o, dim: p.item.broken ? 0.75 : o.dim, name: p.item.name };
   if (!draw) {
     box(c, P, p.x, p.y, p.z, 2, 1.4, 1.2, tone('#55535c', opts.dim));
+    return;
+  }
+  if (!p.item.broken && tilt > 0) {
+    // MM-60: tipping over as it breaks
+    const pivot = P(p.x + (spec?.w ?? 2), p.y, p.z);
+    c.save();
+    c.translate(pivot.x, pivot.y);
+    c.rotate(0.09 * tilt + Math.sin(tilt * Math.PI) * 0.12);
+    c.translate(-pivot.x, -pivot.y);
+    draw(c, P, p.x, p.y, p.z, opts);
+    c.restore();
     return;
   }
   if (!p.item.broken) {
@@ -395,10 +473,12 @@ function drawRoom(x: Ctx2, room: SceneRoom, items: readonly Furniture[], sprites
   if (room.id === 'crypt' && x.scene.defences.decoyCoffins) {
     FIXTURES['decoyCoffins']!.draw(c, P, b.x0 + 20, 4.2, b.z0, o);
   }
-  for (const p of placed.toSorted((a, z) => z.y - a.y || a.x - z.x)) drawItem(c, P, p, o);
+  for (const p of placed.toSorted((a, z) => z.y - a.y || a.x - z.x)) drawItem(c, P, p, o, x.scene.stage?.tilt[p.item.id] ?? 0);
 
   // night: unlit rooms sink into the dark; lit ones glow and are what the village sees
-  const dark = room.lit && night ? 0.1 : Math.max(0, Math.min(0.52, (0.72 - light) * 0.8));
+  const focus = x.scene.stage?.focus;
+  const unfocused = focus && focus !== room.id ? 0.34 : 0;
+  const dark = Math.min(0.78, (room.lit && night ? 0.1 : Math.max(0, Math.min(0.52, (0.72 - light) * 0.8))) + unfocused);
   if (dark > 0) {
     const region = [P(b.x0, 0, b.z0), P(b.x1, 0, b.z0), P(b.x1, D, b.z0), P(b.x1, D, b.z1), P(b.x0, D, b.z1), P(b.x0, 0, b.z1)];
     quad(c, region, withAlpha(INK, dark));
@@ -434,7 +514,6 @@ function drawRoom(x: Ctx2, room: SceneRoom, items: readonly Furniture[], sprites
         : P(b.x0 + 2.5 + i * 4.5, 1.6, b.z0);
       drawSpriteAt(x, s, at, SPRITE_SCALE * 0.9);
     });
-
 }
 
 /** Section labels: room names lettered on the cut floor slab beneath each room, like an architect's section. */
@@ -663,12 +742,18 @@ export function drawScene(c: Ctx, scene: Scene, frame: number, opts: RenderOptio
     seed: scene.seed,
     t: frame,
     motion,
+    ...(scene.stage?.notice ? { notice: scene.stage.notice } : {}),
   });
 
-  // the house, cellar up
+  // the house, cellar up (MM-60: shaken by a rampage)
+  const shake = motion && scene.stage ? scene.stage.shake : 0;
+  if (shake > 0) {
+    c.save();
+    c.translate(Math.sin(frame * 1.9) * 2.4 * shake, Math.cos(frame * 2.7) * 1.2 * shake);
+  }
   const byRoom = new Map<RoomId, Furniture[]>();
   for (const f of scene.furniture) byRoom.set(f.room, [...(byRoom.get(f.room) ?? []), f]);
-  const spritesIn = (id: RoomId) => scene.sprites.filter((s) => s.room === id);
+  const spritesIn = (id: RoomId) => scene.sprites.filter((s) => s.room === id && !s.travel);
   const roomOf = (id: RoomId) => scene.rooms.find((r) => r.id === id);
   const crypt = roomOf('crypt');
   if (crypt?.secretPassage) drawTunnel(c, P);
@@ -678,18 +763,26 @@ export function drawScene(c: Ctx, scene: Scene, frame: number, opts: RenderOptio
   }
   drawExteriorWall(c, P, light);
   drawRoof(x, roomOf('roof'), byRoom.get('roof') ?? [], spritesIn('roof'));
+  // MM-60: residents on the move, drawn over the rooms they pass through
+  for (const s of scene.sprites) {
+    if (!s.travel) continue;
+    const spot = walkPoint(s.travel.from, s.room, s.travel.t);
+    const ahead = walkPoint(s.travel.from, s.room, Math.min(1, s.travel.t + 0.02));
+    drawSpriteAt(x, s, P(spot.x, spot.y, spot.z), SPRITE_SCALE * 0.95, ahead.x < spot.x ? -1 : 1);
+  }
   // cut faces: slabs between levels and the outer walls
   for (const z of [-7, 0, 8, 16]) poche(c, [P(-WALL, 0, z - 0.75), P(HOUSE_WIDTH + WALL, 0, z - 0.75), P(HOUSE_WIDTH + WALL, 0, z), P(-WALL, 0, z)]);
   poche(c, [P(-WALL, 0, -7.6), P(0, 0, -7.6), P(0, 0, 17), P(-WALL, 0, 17)]);
   poche(c, [P(HOUSE_WIDTH, 0, -7.6), P(HOUSE_WIDTH + WALL, 0, -7.6), P(HOUSE_WIDTH + WALL, 0, 17.2), P(HOUSE_WIDTH, 0, 17.2)]);
   drawLabels(c, P, scene.rooms, night);
   if (scene.overlay) drawExposureOverlay(c, P, scene.rooms, scene.overlay.target);
+  if (shake > 0) c.restore();
 
   // outside: gate, defences, people on the lane
   const o: DrawOpts = { t: frame, night, dim: 0, motion, active: scene.defences.drawbridge };
   FIXTURES['drawbridge']!.draw(c, P, 24.6, 1.1, 0, o);
   if (scene.defences.fogMachine) FIXTURES['fogMachine']!.draw(c, P, 29, 8, 0, o);
-  const out = scene.sprites.filter((s) => s.room === 'out');
+  const out = scene.sprites.filter((s) => s.room === 'out' && !s.travel);
   out.forEach((s, i) => drawSpriteAt(x, s, P(29.5 + i * 2.6, 1.2 + (i % 2) * 1.8, 0), SPRITE_SCALE * 0.92));
   if (scene.hunterPresent) {
     const at = P(34, 6.6, 0);
@@ -701,8 +794,10 @@ export function drawScene(c: Ctx, scene: Scene, frame: number, opts: RenderOptio
   }
   if (scene.mobGathering) {
     const n = 6 + Math.max(0, Math.floor((scene.suspicion - 90) / 2));
+    // MM-60: marching up the lane from the village
+    const away = 1 - (scene.stage?.mob ?? 1);
     for (let i = 0; i < n; i++) {
-      const at = P(37 + (i % 6) * 2.2 + Math.floor(i / 6) * 1.1, 9 + Math.floor(i / 6) * 1.6 + (i % 2) * 0.6, 0);
+      const at = P(37 + (i % 6) * 2.2 + Math.floor(i / 6) * 1.1 + away * 16, 9 + Math.floor(i / 6) * 1.6 + (i % 2) * 0.6 + away * 18, 0);
       c.save();
       c.translate(at.x, at.y);
       c.scale(0.7, 0.7);

@@ -168,6 +168,8 @@ export interface VillageOptions {
   seed: number;
   t: number;
   motion: boolean;
+  /** MM-60: 0–1, the next window flickering on as the village notices. */
+  notice?: number;
 }
 
 /** The village on the far hill. Lit windows are the village watching; more Suspicion, more lights. */
@@ -226,6 +228,13 @@ export function drawVillage(c: Ctx, x0: number, y0: number, o: VillageOptions): 
       g.addColorStop(1, withAlpha(LAMP, 0));
       c.fillStyle = g;
       c.fillRect(wx - 9, wy - 9, 21, 22);
+    }
+    const next = order[n];
+    if (o.notice && next) {
+      const [wx, wy] = next.wpos;
+      const stutter = o.notice < 0.7 ? (Math.floor(o.notice * 20) % 2 === 0 ? 0.25 : 0.8) : 1;
+      c.fillStyle = withAlpha(LAMP, 0.9 * o.notice * stutter);
+      c.fillRect(wx, wy, 3, 4);
     }
   } else {
     for (let i = 0; i < 3; i++) {

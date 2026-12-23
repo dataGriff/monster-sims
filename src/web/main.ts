@@ -12,7 +12,7 @@ import { mostExposedRoom, roomExposure } from '../sim/house.ts';
 import { setLocale, type Locale } from '../sim/i18n.ts';
 import { createGame, runNight } from '../sim/loop.ts';
 import { PLAYABLE, VALLEY_HOUSEHOLD } from '../sim/monsters.ts';
-import type { Archetype, Difficulty, Event, GameOptions, GameState, NightPlan, Setting } from '../sim/types.ts';
+import type { Archetype, Difficulty, Event, GameOptions, GameState, Monster, NightPlan, Setting } from '../sim/types.ts';
 import { mount } from './kit/h.ts';
 import { autosave, clearAutosave, loadProfile, readSave, recordRun, resumable, saveProfile, saveToSlot, slots, KEYS, type Profile, type Store } from './profile.ts';
 import { continueView, endView, lockedBy, replayView, runsView, type Setup } from './runs.ts';
@@ -35,6 +35,7 @@ import {
   type Settings,
 } from './ui.ts';
 import { accentFor, daylight, moonPhase, spriteStates, type Sprite } from './viewmodel.ts';
+import { choreograph, frameAt, keyframes, stageStart, stagedScene, type Beat, type Keyframe } from './choreo.ts';
 
 type Phase = 'dusk' | 'night' | 'day';
 
@@ -91,6 +92,8 @@ class App {
   frame = 0;
   shown: Event[] = [];
   reveal = 0;
+  /** MM-60: the night being acted out on stage while the diary reveals it. */
+  choreo: { beats: Beat[]; frames: Keyframe[]; cast: Map<string, Monster>; started: number } | null = null;
   timer: number | null = null;
   settings: Settings;
   met = loadMet();
@@ -409,24 +412,29 @@ class App {
     const n = this.state.night + 1;
     const moon = moonPhase(n);
     this.showCard({ title: `Night ${n}`, subtitle: moon === 'full' ? 'the moon is full' : `the moon is ${moon}` }, MOTION.nightHold);
+    const start = stageStart(this.state);
     const events = runNight(this.state, planned ?? draftToPlan(this.draft));
+    const beats = choreograph(start, events, this.state, this.settings.motion);
+    const cast = new Map<string, Monster>([...start.monsters, ...this.state.monsters].map((m) => [m.id, m]));
+    this.choreo = { beats, frames: keyframes(start, beats), cast, started: performance.now() };
     this.shown = [...events];
     this.reveal = 0;
     this.phase = 'night';
     const step = () => {
+      if (this.reveal >= this.shown.length) {
+        this.timer = null;
+        this.finishNight();
+        return;
+      }
       this.reveal += 1;
+      if (this.choreo) this.choreo.started = performance.now();
       const e = this.shown[this.reveal - 1];
       if (e) {
         this.phase = e.phase === 'day' ? 'day' : e.phase === 'dusk' ? 'dusk' : 'night';
         this.layout.caption.textContent = e.text;
       }
       renderTicker(this.layout.ticker, this.shown, this.reveal, this.accents());
-      if (this.reveal >= this.shown.length) {
-        this.timer = null;
-        this.finishNight();
-        return;
-      }
-      this.timer = window.setTimeout(step, motion('revealStep', this.settings.motion));
+      this.timer = window.setTimeout(step, beats[this.reveal - 1]?.duration ?? motion('revealStep', this.settings.motion));
     };
     this.timer = window.setTimeout(step, motion('revealDelay', this.settings.motion));
   }
@@ -440,6 +448,7 @@ class App {
   }
 
   finishNight(): void {
+    this.choreo = null;
     this.phase = this.state.status === 'running' ? 'dusk' : this.state.status === 'won' ? 'day' : 'night';
     this.draft.build = [];
     this.draft.choices = {};
@@ -528,7 +537,18 @@ class App {
       mobGathering: s.village.suspicion >= 90,
       hunterPresent: s.village.hunterPresent,
       ...(card ? { card } : {}),
+      ...this.staged(),
     };
+  }
+
+  /** MM-60: while a night plays, the stage follows the choreography instead of the end state. */
+  staged(): Partial<Scene> {
+    const ch = this.choreo;
+    if (!ch) return {};
+    const k = this.reveal - 1;
+    const beat = ch.beats[k];
+    const t = beat ? (performance.now() - ch.started) / beat.duration : 1;
+    return stagedScene(frameAt(ch.frames, ch.beats, k, t, this.settings.motion), ch.cast, this.state.house.furniture);
   }
 
   /** The poster composition: full moon, lit windows, the whole launch household awake, the village at the gate. */
